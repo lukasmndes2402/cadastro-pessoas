@@ -9,6 +9,9 @@ $raiz = $PSScriptRoot
 # Cria o banco SQLite (backend/var/pessoas.sqlite) se ainda não existir.
 php "$raiz\backend\bin\init-db.php"
 
+# Pessoas fictícias, só se o banco estiver vazio ($env:DEMO = "0" desliga).
+php "$raiz\backend\bin\carga-demo.php"
+
 # Backend em uma janela separada; o frontend fica nesta.
 Start-Process php -ArgumentList "-S", "localhost:8081", "-t", "`"$raiz\backend\public`"", "`"$raiz\backend\public\index.php`""
 
