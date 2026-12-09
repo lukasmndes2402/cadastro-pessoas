@@ -1,5 +1,7 @@
 -- Esquema do banco de dados (SQLite).
--- Executado por bin/init-db.php na subida do container; é idempotente.
+-- Aplicado por Database/Esquema.php (chamado pelo bin/init-db.php) na subida
+-- do container; é idempotente. Colunas acrescentadas depois da primeira versão
+-- também precisam entrar na lista de Esquema.php, para bancos já existentes.
 
 CREATE TABLE IF NOT EXISTS pessoas (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -7,6 +9,7 @@ CREATE TABLE IF NOT EXISTS pessoas (
     cpf            TEXT NOT NULL UNIQUE,
     rg             TEXT NOT NULL,
     nome_genitora  TEXT NOT NULL,
+    data_nascimento TEXT,
     criado_em      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     atualizado_em  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );

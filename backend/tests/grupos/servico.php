@@ -36,6 +36,8 @@ function testeServico(): int
     $casos++;
     afirmarIgual(1, count($servico->listar()), 'e a pessoa passa a aparecer na lista');
     $casos++;
+    afirmarIgual('1990-05-12', $maria->dataNascimento(), 'criar guarda a data de nascimento');
+    $casos++;
 
     $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outra Pessoa'])));
     afirmar('CPF repetido vira ValidationException', $duplicada instanceof ValidationException);
@@ -77,7 +79,7 @@ function testeServico(): int
     afirmar('dados inválidos viram ValidationException', $invalida instanceof ValidationException);
     $casos++;
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
         $invalida instanceof ValidationException ? array_keys($invalida->fields()) : [],
         'com um erro por campo',
     );

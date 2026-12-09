@@ -15,6 +15,7 @@ declare(strict_types=1);
 require __DIR__ . '/assertivas.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
 require_once __DIR__ . '/repositorioEmMemoria.php';
+require_once __DIR__ . '/relogioFixo.php';
 require_once __DIR__ . '/contrato.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
@@ -29,9 +30,10 @@ function bancoEmMemoria(): PDO
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
 
-    $esquema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-    afirmar('database/schema.sql precisa existir', $esquema !== false);
-    $pdo->exec($esquema);
+    // Mesmo caminho do container: chaves estrangeiras ligadas e o esquema
+    // aplicado pela classe que o bin/init-db.php usa.
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    App\Database\Esquema::aplicar($pdo);
 
     return $pdo;
 }
@@ -43,6 +45,8 @@ $testes = [
     'rotas' => 'testeRotas',
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
+    'idade' => 'testeIdade',
+    'esquema' => 'testeEsquema',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
     'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),

@@ -16,16 +16,17 @@ function dadosValidos(array $troca = []): array
         'cpf' => '111.444.777-35',
         'rg' => 'MG-1234',
         'nome_genitora' => 'Ana Lima',
+        'data_nascimento' => '1990-05-12',
     ];
 }
 
 function testeValidacao(): int
 {
     $casos = 0;
-    $validador = new PessoaValidator();
+    $validador = new PessoaValidator(new RelogioFixo('2026-12-09'));
 
     $resultado = $validador->validar(dadosValidos());
-    afirmarIgual(true, $resultado->valido(), 'aceita os quatro campos válidos');
+    afirmarIgual(true, $resultado->valido(), 'aceita os campos válidos');
     $casos++;
     afirmarIgual([], $resultado->erros(), 'sem erro quando aceita');
     $casos++;
@@ -56,6 +57,13 @@ function testeValidacao(): int
         'rg com símbolo' => [['rg' => 'MG@1234'], 'O RG contém caracteres inválidos.'],
         'genitora vazia' => [['nome_genitora' => ''], 'O nome da genitora é obrigatório.'],
         'genitora curta' => [['nome_genitora' => 'Al'], 'O nome da genitora deve ter no mínimo 3 caracteres.'],
+        'nascimento vazio' => [['data_nascimento' => ''], 'A data de nascimento é obrigatória.'],
+        'nascimento no formato brasileiro' => [['data_nascimento' => '12/05/1990'], 'A data de nascimento deve estar no formato AAAA-MM-DD.'],
+        'nascimento com hora' => [['data_nascimento' => '1990-05-12T10:00'], 'A data de nascimento deve estar no formato AAAA-MM-DD.'],
+        'nascimento em 30 de fevereiro' => [['data_nascimento' => '2023-02-30'], 'A data de nascimento não existe no calendário.'],
+        'nascimento no mês 13' => [['data_nascimento' => '2023-13-01'], 'A data de nascimento não existe no calendário.'],
+        'nascimento amanhã' => [['data_nascimento' => '2026-12-10'], 'A data de nascimento não pode estar no futuro.'],
+        'nascimento há mais de 130 anos' => [['data_nascimento' => '1896-12-08'], 'A data de nascimento não pode ser de mais de 130 anos atrás.'],
     ];
 
     foreach ($recusas as $descricao => [$troca, $mensagem]) {
@@ -68,11 +76,30 @@ function testeValidacao(): int
     afirmarIgual('O nome é obrigatório.', $naoTexto->erros()['nome'] ?? '', 'campo que não é texto conta como vazio');
     $casos++;
 
+    $aceitas = [
+        'hoje' => '2026-12-09',
+        'há exatamente 130 anos' => '1896-12-09',
+        '29 de fevereiro de ano bissexto' => '2000-02-29',
+    ];
+
+    foreach ($aceitas as $descricao => $data) {
+        $resultado = $validador->validar(dadosValidos(['data_nascimento' => $data]));
+        afirmarIgual([], $resultado->erros(), "aceita nascimento $descricao");
+        $casos++;
+    }
+
+    afirmarIgual(
+        '1990-05-12',
+        $validador->validar(dadosValidos(['data_nascimento' => ' 1990-05-12 ']))->dados()['data_nascimento'],
+        'apara espaços em volta da data',
+    );
+    $casos++;
+
     $tudoErrado = $validador->validar(['nome' => '', 'cpf' => '', 'rg' => '', 'nome_genitora' => '']);
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
         array_keys($tudoErrado->erros()),
-        'devolve um erro por campo, todos os quatro',
+        'devolve um erro por campo, todos de uma vez',
     );
     $casos++;
 

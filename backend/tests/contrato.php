@@ -88,6 +88,31 @@ function contrato(PessoaRepository $repositorio, string $onde): int
     afirmarIgual(false, $repositorio->remover((int) $maria->id()), "[$onde] remover repetido devolve false");
     $casos++;
 
+    $comData = $repositorio->criar(
+        new Pessoa(null, 'Bento Dias', new Cpf('39053344705'), 'BA-7', 'Lia Dias', '1990-05-12'),
+    );
+    afirmarIgual(
+        '1990-05-12',
+        $repositorio->buscar((int) $comData->id())?->dataNascimento(),
+        "[$onde] a data de nascimento vai e volta inteira",
+    );
+    $casos++;
+    afirmarIgual(
+        null,
+        $repositorio->buscarPorCpf('52998224725')?->dataNascimento(),
+        "[$onde] quem foi gravado sem data continua sem data",
+    );
+    $casos++;
+    $repositorio->atualizar(
+        new Pessoa((int) $comData->id(), 'Bento Dias', new Cpf('39053344705'), 'BA-7', 'Lia Dias', '1991-06-13'),
+    );
+    afirmarIgual(
+        '1991-06-13',
+        $repositorio->buscar((int) $comData->id())?->dataNascimento(),
+        "[$onde] atualizar troca a data de nascimento",
+    );
+    $casos++;
+
     $erro = capturar(static fn (): Pessoa => $repositorio->criar(
         new Pessoa(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
     ));

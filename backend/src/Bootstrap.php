@@ -8,6 +8,8 @@ use App\Config\Config;
 use App\Controller\PessoaController;
 use App\Database\Connection;
 use App\Domain\PessoaValidator;
+use App\Domain\Relogio;
+use App\Domain\RelogioDoSistema;
 use App\Http\Cors;
 use App\Http\ErrorHandler;
 use App\Http\Request;
@@ -24,8 +26,10 @@ use Throwable;
  */
 final class Bootstrap
 {
-    public function __construct(private readonly ErrorHandler $errorHandler = new ErrorHandler())
-    {
+    public function __construct(
+        private readonly ErrorHandler $errorHandler = new ErrorHandler(),
+        private readonly Relogio $relogio = new RelogioDoSistema(),
+    ) {
     }
 
     public function handle(): Response
@@ -52,7 +56,7 @@ final class Bootstrap
         // uma rota de /pessoas seja realmente despachada.
         Routes::register(
             $router,
-            fn (): PessoaController => new PessoaController($this->pessoaService()),
+            fn (): PessoaController => new PessoaController($this->pessoaService(), $this->relogio),
         );
 
         return $router;
@@ -62,6 +66,6 @@ final class Bootstrap
     {
         $pdo = Connection::create(Config::dbPath());
 
-        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator());
+        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator($this->relogio));
     }
 }

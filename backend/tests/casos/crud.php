@@ -48,10 +48,15 @@ function testeCriar(): int
         'e o CPF só com dígitos',
     );
     afirmarIgual($dados['nome'], $criada['nome'] ?? '', 'com o nome gravado');
+    afirmarIgual('1990-05-12', $criada['data_nascimento'] ?? '', 'a data de nascimento em AAAA-MM-DD');
+    afirmar(
+        'e a idade calculada, coerente com quem nasceu em 1990',
+        is_int($criada['idade'] ?? null) && $criada['idade'] >= 36,
+    );
 
     apagar((int) ($criada['id'] ?? 0));
 
-    return 5;
+    return 7;
 }
 
 function testeCriarInvalido(): int
@@ -62,7 +67,7 @@ function testeCriarInvalido(): int
     afirmarIgual(422, $resposta['status'], 'dados inválidos respondem 422');
     afirmarIgual('validation_error', $erro['code'] ?? '', 'com code validation_error');
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
         array_keys($erro['fields'] ?? []),
         'e um erro por campo',
     );

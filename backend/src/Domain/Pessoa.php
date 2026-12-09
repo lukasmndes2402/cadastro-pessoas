@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use DateTimeImmutable;
+
 /**
  * Entidade de domínio: não conhece HTTP nem banco de dados.
  */
@@ -15,6 +17,7 @@ final class Pessoa
         private readonly Cpf $cpf,
         private readonly string $rg,
         private readonly string $nomeGenitora,
+        private readonly ?string $dataNascimento = null,
     ) {
     }
 
@@ -43,12 +46,33 @@ final class Pessoa
         return $this->nomeGenitora;
     }
 
+    /** Data de nascimento em AAAA-MM-DD, ou null em cadastros antigos. */
+    public function dataNascimento(): ?string
+    {
+        return $this->dataNascimento;
+    }
+
+    /**
+     * Idade em anos completos no dia informado. Não é guardada: muda sozinha
+     * a cada aniversário. Quem nasceu em 29/02 vira em 1º/03 nos anos comuns.
+     */
+    public function idadeEm(DateTimeImmutable $hoje): ?int
+    {
+        if ($this->dataNascimento === null) {
+            return null;
+        }
+
+        $nascimento = new DateTimeImmutable($this->dataNascimento . ' 00:00:00');
+
+        return $nascimento > $hoje ? null : $nascimento->diff($hoje)->y;
+    }
+
     /**
      * Devolve uma cópia com o identificador atribuído pela persistência.
      * Mantém a entidade imutável, sem expor setter.
      */
     public function comId(int $id): self
     {
-        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora);
+        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->dataNascimento);
     }
 }

@@ -10,7 +10,7 @@ use PDO;
 
 final class PdoPessoaRepository implements PessoaRepository
 {
-    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora';
+    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, data_nascimento';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -46,7 +46,8 @@ final class PdoPessoaRepository implements PessoaRepository
     public function criar(Pessoa $pessoa): Pessoa
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO pessoas (nome, cpf, rg, nome_genitora) VALUES (:nome, :cpf, :rg, :nome_genitora)',
+            'INSERT INTO pessoas (nome, cpf, rg, nome_genitora, data_nascimento)
+             VALUES (:nome, :cpf, :rg, :nome_genitora, :data_nascimento)',
         );
 
         $statement->execute($this->toParameters($pessoa));
@@ -62,6 +63,7 @@ final class PdoPessoaRepository implements PessoaRepository
                     cpf = :cpf,
                     rg = :rg,
                     nome_genitora = :nome_genitora,
+                    data_nascimento = :data_nascimento,
                     atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
               WHERE id = :id',
         );
@@ -80,7 +82,7 @@ final class PdoPessoaRepository implements PessoaRepository
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     private function toParameters(Pessoa $pessoa): array
     {
@@ -89,6 +91,7 @@ final class PdoPessoaRepository implements PessoaRepository
             'cpf' => $pessoa->cpf()->digitos(),
             'rg' => $pessoa->rg(),
             'nome_genitora' => $pessoa->nomeGenitora(),
+            'data_nascimento' => $pessoa->dataNascimento(),
         ];
     }
 
@@ -103,6 +106,7 @@ final class PdoPessoaRepository implements PessoaRepository
             new Cpf((string) $row['cpf']),
             (string) $row['rg'],
             (string) $row['nome_genitora'],
+            $row['data_nascimento'] === null ? null : (string) $row['data_nascimento'],
         );
     }
 }

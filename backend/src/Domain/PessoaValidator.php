@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use DateTimeImmutable;
+
 /**
  * Validação de campos independente de HTTP e de banco de dados.
  * Devolve os dados normalizados e os erros por campo dentro de um
@@ -15,6 +17,11 @@ final class PessoaValidator implements PessoaValidatorInterface
     private const NOME_MAXIMO = 120;
     private const RG_MINIMO = 4;
     private const RG_MAXIMO = 20;
+    private const IDADE_MAXIMA = 130;
+
+    public function __construct(private readonly Relogio $relogio = new RelogioDoSistema())
+    {
+    }
 
     /**
      * @param array<string, mixed> $dados
@@ -26,6 +33,7 @@ final class PessoaValidator implements PessoaValidatorInterface
             'cpf' => preg_replace('/\D+/', '', $this->texto($dados, 'cpf')) ?? '',
             'rg' => $this->texto($dados, 'rg'),
             'nome_genitora' => $this->normalizarEspacos($this->texto($dados, 'nome_genitora')),
+            'data_nascimento' => $this->texto($dados, 'data_nascimento'),
         ];
 
         $erros = array_filter(
@@ -34,6 +42,7 @@ final class PessoaValidator implements PessoaValidatorInterface
                 'cpf' => $this->validarCpf(new Cpf($normalizados['cpf'])),
                 'rg' => $this->validarRg($normalizados['rg']),
                 'nome_genitora' => $this->validarNome($normalizados['nome_genitora'], 'nome da genitora'),
+                'data_nascimento' => $this->validarNascimento($normalizados['data_nascimento']),
             ],
             static fn (?string $erro): bool => $erro !== null,
         );
@@ -106,6 +115,34 @@ final class PessoaValidator implements PessoaValidatorInterface
 
         if (preg_match('#^[A-Za-z0-9./\- ]+$#', $rg) !== 1) {
             return 'O RG contém caracteres inválidos.';
+        }
+
+        return null;
+    }
+
+    private function validarNascimento(string $data): ?string
+    {
+        if ($data === '') {
+            return 'A data de nascimento é obrigatória.';
+        }
+
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data, $partes) !== 1) {
+            return 'A data de nascimento deve estar no formato AAAA-MM-DD.';
+        }
+
+        if (!checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1])) {
+            return 'A data de nascimento não existe no calendário.';
+        }
+
+        $nascimento = new DateTimeImmutable($data . ' 00:00:00');
+        $hoje = $this->relogio->hoje();
+
+        if ($nascimento > $hoje) {
+            return 'A data de nascimento não pode estar no futuro.';
+        }
+
+        if ($nascimento < $hoje->modify(sprintf('-%d years', self::IDADE_MAXIMA))) {
+            return sprintf('A data de nascimento não pode ser de mais de %d anos atrás.', self::IDADE_MAXIMA);
         }
 
         return null;

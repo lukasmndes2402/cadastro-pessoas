@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Domain\Pessoa;
+use App\Domain\Relogio;
 use App\Http\PessoaPresenter;
 use App\Http\Request;
 use App\Http\Response;
@@ -16,16 +17,15 @@ use App\Service\PessoaService;
  */
 final class PessoaController
 {
-    public function __construct(private readonly PessoaService $service)
-    {
+    public function __construct(
+        private readonly PessoaService $service,
+        private readonly Relogio $relogio,
+    ) {
     }
 
     public function index(): Response
     {
-        $pessoas = array_map(
-            static fn (Pessoa $pessoa): array => PessoaPresenter::toArray($pessoa),
-            $this->service->listar(),
-        );
+        $pessoas = array_map($this->apresentar(...), $this->service->listar());
 
         return Response::json([
             'data' => $pessoas,
@@ -35,7 +35,7 @@ final class PessoaController
 
     public function show(int $id): Response
     {
-        return Response::json(['data' => PessoaPresenter::toArray($this->service->buscar($id))]);
+        return Response::json(['data' => $this->apresentar($this->service->buscar($id))]);
     }
 
     public function store(Request $request): Response
@@ -43,7 +43,7 @@ final class PessoaController
         $pessoa = $this->service->criar($request->json());
 
         return Response::json(
-            ['data' => PessoaPresenter::toArray($pessoa)],
+            ['data' => $this->apresentar($pessoa)],
             201,
             ['Location' => '/pessoas/' . $pessoa->id()],
         );
@@ -51,7 +51,7 @@ final class PessoaController
 
     public function update(Request $request, int $id): Response
     {
-        return Response::json(['data' => PessoaPresenter::toArray($this->service->atualizar($id, $request->json()))]);
+        return Response::json(['data' => $this->apresentar($this->service->atualizar($id, $request->json()))]);
     }
 
     public function destroy(int $id): Response
@@ -59,5 +59,13 @@ final class PessoaController
         $this->service->remover($id);
 
         return Response::noContent();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function apresentar(Pessoa $pessoa): array
+    {
+        return PessoaPresenter::toArray($pessoa, $this->relogio->hoje());
     }
 }

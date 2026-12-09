@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Config\Config;
 use App\Database\Connection;
+use App\Database\Esquema;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -15,13 +16,11 @@ if (!is_dir($dbDir) && !mkdir($dbDir, 0775, true) && !is_dir($dbDir)) {
     exit(1);
 }
 
-$schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-
-if ($schema === false) {
-    fwrite(STDERR, "[init-db] Arquivo database/schema.sql não encontrado." . PHP_EOL);
+try {
+    Esquema::aplicar(Connection::create($dbPath));
+} catch (Throwable $erro) {
+    fwrite(STDERR, sprintf("[init-db] Falha ao preparar o banco: %s%s", $erro->getMessage(), PHP_EOL));
     exit(1);
 }
-
-Connection::create($dbPath)->exec($schema);
 
 fwrite(STDOUT, sprintf("[init-db] Banco pronto em %s%s", $dbPath, PHP_EOL));
