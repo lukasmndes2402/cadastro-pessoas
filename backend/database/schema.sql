@@ -32,3 +32,15 @@ CREATE TABLE IF NOT EXISTS pessoa_categorias (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pessoa_categorias_categoria ON pessoa_categorias (categoria);
+
+-- Telefones e e-mails de cada pessoa. `principal` vale 1 para um contato de
+-- cada tipo; a regra é garantida pela validação (Domain/PessoaValidator.php).
+CREATE TABLE IF NOT EXISTS contatos (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    pessoa_id  INTEGER NOT NULL REFERENCES pessoas(id) ON DELETE CASCADE,
+    tipo       TEXT NOT NULL CHECK (tipo IN ('telefone', 'email')),
+    valor      TEXT NOT NULL,
+    principal  INTEGER NOT NULL DEFAULT 0 CHECK (principal IN (0, 1))
+);
+
+CREATE INDEX IF NOT EXISTS idx_contatos_pessoa ON contatos (pessoa_id);

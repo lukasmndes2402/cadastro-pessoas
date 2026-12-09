@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Contato;
 use App\Domain\Cpf;
 use App\Domain\Endereco;
 use App\Domain\Pessoa;
@@ -13,8 +14,8 @@ use Throwable;
 /**
  * Único lugar do sistema que escreve SQL.
  *
- * Uma pessoa ocupa mais de uma tabela (as categorias ficam em
- * pessoa_categorias), então criar e atualizar rodam numa transação:
+ * Uma pessoa ocupa mais de uma tabela (categorias em pessoa_categorias,
+ * telefones e e-mails em contatos), então criar e atualizar rodam numa transação:
  * ou grava tudo, ou não grava nada.
  */
 final class PdoPessoaRepository implements PessoaRepository
@@ -157,12 +158,27 @@ final class PdoPessoaRepository implements PessoaRepository
         foreach ($pessoa->categorias() as $categoria) {
             $statement->execute(['pessoa_id' => $pessoa->id(), 'categoria' => $categoria]);
         }
+
+        $statement = $this->pdo->prepare(
+            'INSERT INTO contatos (pessoa_id, tipo, valor, principal) VALUES (:pessoa_id, :tipo, :valor, :principal)',
+        );
+
+        foreach ($pessoa->contatos() as $contato) {
+            $statement->execute([
+                'pessoa_id' => $pessoa->id(),
+                'tipo' => $contato->tipo(),
+                'valor' => $contato->valor(),
+                'principal' => $contato->principal() ? 1 : 0,
+            ]);
+        }
     }
 
     private function apagarDependentes(int $pessoaId): void
     {
-        $statement = $this->pdo->prepare('DELETE FROM pessoa_categorias WHERE pessoa_id = :pessoa_id');
-        $statement->execute(['pessoa_id' => $pessoaId]);
+        foreach (['pessoa_categorias', 'contatos'] as $tabela) {
+            $statement = $this->pdo->prepare("DELETE FROM $tabela WHERE pessoa_id = :pessoa_id");
+            $statement->execute(['pessoa_id' => $pessoaId]);
+        }
     }
 
     /**
@@ -209,7 +225,9 @@ final class PdoPessoaRepository implements PessoaRepository
             return [];
         }
 
-        $categorias = $this->categoriasDe(array_map(static fn (array $row): int => (int) $row['id'], $rows));
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $rows);
+        $categorias = $this->categoriasDe($ids);
+        $contatos = $this->contatosDe($ids);
 
         return array_map(
             fn (array $row): Pessoa => new Pessoa(
@@ -221,6 +239,7 @@ final class PdoPessoaRepository implements PessoaRepository
                 $row['data_nascimento'] === null ? null : (string) $row['data_nascimento'],
                 $categorias[(int) $row['id']] ?? [],
                 $this->enderecoDe($row),
+                $contatos[(int) $row['id']] ?? [],
             ),
             $rows,
         );
@@ -239,6 +258,25 @@ final class PdoPessoaRepository implements PessoaRepository
         }
 
         return $agrupadas;
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array<int, list<Contato>> contatos agrupados por id da pessoa, na ordem em que foram gravados
+     */
+    private function contatosDe(array $ids): array
+    {
+        $agrupados = [];
+
+        foreach ($this->dependentesDe('contatos', 'pessoa_id, tipo, valor, principal', $ids, 'ORDER BY id') as $row) {
+            $agrupados[(int) $row['pessoa_id']][] = new Contato(
+                (string) $row['tipo'],
+                (string) $row['valor'],
+                (int) $row['principal'] === 1,
+            );
+        }
+
+        return $agrupados;
     }
 
     /**

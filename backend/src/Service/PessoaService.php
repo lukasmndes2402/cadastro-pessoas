@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Domain\Categoria;
+use App\Domain\Contato;
 use App\Domain\Cpf;
 use App\Domain\Endereco;
 use App\Domain\Pessoa;
@@ -136,6 +137,7 @@ final class PessoaService
             $dados['data_nascimento'],
             $dados['categorias'],
             $dados['endereco'] === null ? null : Endereco::deArray($dados['endereco']),
+            array_map(Contato::deArray(...), $dados['contatos']),
         );
     }
 }

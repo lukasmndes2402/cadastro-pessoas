@@ -18,6 +18,8 @@ final class PessoaValidator implements PessoaValidatorInterface
     private const RG_MINIMO = 4;
     private const RG_MAXIMO = 20;
     private const IDADE_MAXIMA = 130;
+    private const CONTATOS_POR_TIPO = 5;
+    private const EMAIL_MAXIMO = 254;
 
     public const MENSAGEM_CATEGORIA_INVALIDA = 'Categoria inválida. Use cliente, fornecedor ou funcionario.';
 
@@ -42,6 +44,7 @@ final class PessoaValidator implements PessoaValidatorInterface
         $normalizados['categorias'] = $erroDeCategorias === null ? Categoria::normalizar($dados['categorias']) : [];
 
         [$normalizados['endereco'], $errosDeEndereco] = $this->validarEndereco($dados['endereco'] ?? null);
+        [$normalizados['contatos'], $errosDeContatos] = $this->validarContatos($dados['contatos'] ?? null);
 
         $erros = array_filter(
             [
@@ -53,7 +56,7 @@ final class PessoaValidator implements PessoaValidatorInterface
                 'categorias' => $erroDeCategorias,
             ],
             static fn (?string $erro): bool => $erro !== null,
-        ) + $errosDeEndereco;
+        ) + $errosDeEndereco + $errosDeContatos;
 
         return new ValidationResult($normalizados, $erros);
     }
@@ -224,6 +227,125 @@ final class PessoaValidator implements PessoaValidatorInterface
         ];
 
         return [$ordenado, array_filter($erros, static fn (?string $erro): bool => $erro !== null)];
+    }
+
+    /**
+     * Vários telefones e e-mails; para cada tipo presente, exatamente um principal.
+     *
+     * @return array{0: list<array{tipo: string, valor: string, principal: bool}>, 1: array<string, string>}
+     */
+    private function validarContatos(mixed $contatos): array
+    {
+        if ($contatos === null || $contatos === []) {
+            return [[], []];
+        }
+
+        if (!is_array($contatos) || !array_is_list($contatos)) {
+            return [[], ['contatos' => 'Contatos inválidos.']];
+        }
+
+        $normalizados = [];
+        $erros = [];
+        $vistos = [];
+        $total = array_fill_keys(Contato::TIPOS, 0);
+        $principais = array_fill_keys(Contato::TIPOS, 0);
+
+        foreach ($contatos as $indice => $item) {
+            if (!is_array($item) || array_is_list($item)) {
+                $erros["contatos.$indice"] = 'Contato inválido.';
+                continue;
+            }
+
+            $tipo = $item['tipo'] ?? null;
+
+            if (!in_array($tipo, Contato::TIPOS, true)) {
+                $erros["contatos.$indice.tipo"] = 'Tipo de contato inválido. Use telefone ou email.';
+                continue;
+            }
+
+            $valor = $tipo === Contato::TELEFONE
+                ? (preg_replace('/\D+/', '', $this->texto($item, 'valor')) ?? '')
+                : mb_strtolower($this->texto($item, 'valor'));
+            // Só o booleano true vale: "false" em texto não pode virar principal.
+            $principal = ($item['principal'] ?? false) === true;
+
+            $erro = $tipo === Contato::TELEFONE ? $this->validarTelefone($valor) : $this->validarEmail($valor);
+
+            if ($erro === null && isset($vistos["$tipo:$valor"])) {
+                $erro = 'Este contato está repetido.';
+            }
+
+            $vistos["$tipo:$valor"] = true;
+            $total[$tipo]++;
+            $principais[$tipo] += $principal ? 1 : 0;
+
+            if ($erro !== null) {
+                $erros["contatos.$indice.valor"] = $erro;
+            }
+
+            $normalizados[] = ['tipo' => $tipo, 'valor' => $valor, 'principal' => $principal];
+        }
+
+        $erroGeral = $this->erroGeralDeContatos($total, $principais);
+
+        if ($erroGeral !== null) {
+            $erros['contatos'] = $erroGeral;
+        }
+
+        return [$normalizados, $erros];
+    }
+
+    /**
+     * @param array<string, int> $total
+     * @param array<string, int> $principais
+     */
+    private function erroGeralDeContatos(array $total, array $principais): ?string
+    {
+        if (max($total) > self::CONTATOS_POR_TIPO) {
+            return sprintf('Informe no máximo %1$d telefones e %1$d e-mails.', self::CONTATOS_POR_TIPO);
+        }
+
+        foreach ([Contato::TELEFONE => 'telefone', Contato::EMAIL => 'e-mail'] as $tipo => $rotulo) {
+            if ($total[$tipo] > 0 && $principais[$tipo] === 0) {
+                return sprintf('Marque um %s como principal.', $rotulo);
+            }
+
+            if ($principais[$tipo] > 1) {
+                return sprintf('Marque só um %s como principal.', $rotulo);
+            }
+        }
+
+        return null;
+    }
+
+    private function validarTelefone(string $digitos): ?string
+    {
+        if ($digitos === '') {
+            return 'O telefone é obrigatório.';
+        }
+
+        if (strlen($digitos) !== 10 && strlen($digitos) !== 11) {
+            return 'O telefone deve ter 10 ou 11 dígitos, com DDD.';
+        }
+
+        return null;
+    }
+
+    private function validarEmail(string $email): ?string
+    {
+        if ($email === '') {
+            return 'O e-mail é obrigatório.';
+        }
+
+        if (strlen($email) > self::EMAIL_MAXIMO) {
+            return sprintf('O e-mail deve ter no máximo %d caracteres.', self::EMAIL_MAXIMO);
+        }
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return 'O e-mail informado é inválido.';
+        }
+
+        return null;
     }
 
     private function validarCategorias(mixed $categorias): ?string

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contato;
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
 use App\Repository\PdoPessoaRepository;
@@ -19,8 +20,13 @@ function testeRepositorioPdo(): int
     $linhas = static fn (string $tabela): int => (int) $pdo->query("SELECT COUNT(*) FROM $tabela")->fetchColumn();
 
     $maria = $repositorio->criar(
-        new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima', '1990-05-12', ['cliente', 'funcionario']),
+        new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima', '1990-05-12', ['cliente', 'funcionario'], null, [
+            new Contato('telefone', '11988887777', true),
+            new Contato('email', 'maria@exemplo.com', true),
+        ]),
     );
+    afirmarIgual(2, $linhas('contatos'), 'criar grava uma linha por contato');
+    $casos++;
     afirmarIgual(2, $linhas('pessoa_categorias'), 'criar grava uma linha por categoria');
     $casos++;
 
@@ -33,9 +39,19 @@ function testeRepositorioPdo(): int
         'atualizar substitui as categorias antigas, sem acumular',
     );
     $casos++;
+    afirmarIgual(0, $linhas('contatos'), 'e atualizar sem contatos apaga os que havia');
+    $casos++;
+
+    $repositorio->atualizar(
+        new Pessoa((int) $maria->id(), 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima', '1990-05-12', ['fornecedor'], null, [
+            new Contato('telefone', '11988887777', true),
+        ]),
+    );
 
     $repositorio->remover((int) $maria->id());
     afirmarIgual(0, $linhas('pessoa_categorias'), 'remover a pessoa apaga as categorias dela');
+    $casos++;
+    afirmarIgual(0, $linhas('contatos'), 'e os contatos');
     $casos++;
 
     // Falha provocada no meio da gravação: a pessoa entra, as categorias não.

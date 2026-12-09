@@ -209,6 +209,72 @@ function testeEnderecoPelaApi(): int
     return 8;
 }
 
+function testeContatosPelaApi(): int
+{
+    $contatos = [
+        ['tipo' => 'telefone', 'valor' => '(11) 98888-7777', 'principal' => true],
+        ['tipo' => 'telefone', 'valor' => '11 3888-7777', 'principal' => false],
+        ['tipo' => 'email', 'valor' => 'Maria@Exemplo.com', 'principal' => true],
+    ];
+
+    $resposta = api('POST', '/pessoas', pessoa(['contatos' => $contatos]));
+    $criada = corpo($resposta)['data'] ?? [];
+    $id = (int) ($criada['id'] ?? 0);
+    $esperados = [
+        ['tipo' => 'telefone', 'valor' => '11988887777', 'principal' => true],
+        ['tipo' => 'telefone', 'valor' => '1138887777', 'principal' => false],
+        ['tipo' => 'email', 'valor' => 'maria@exemplo.com', 'principal' => true],
+    ];
+
+    afirmarIgual(201, $resposta['status'], 'criar com contatos responde 201');
+    afirmarIgual($esperados, $criada['contatos'] ?? null, 'devolve os contatos normalizados, com principal booleano');
+    afirmarIgual(
+        $esperados,
+        corpo(api('GET', '/pessoas/' . $id))['data']['contatos'] ?? null,
+        'e os contatos ficam gravados',
+    );
+
+    $semContato = cadastrar(pessoa());
+    afirmarIgual(
+        [],
+        corpo(api('GET', '/pessoas/' . $semContato))['data']['contatos'] ?? null,
+        'quem não informa contatos sai com lista vazia',
+    );
+
+    $semPrincipal = api('POST', '/pessoas', pessoa(['contatos' => [['tipo' => 'email', 'valor' => 'x@exemplo.com', 'principal' => false]]]));
+    afirmarIgual(422, $semPrincipal['status'], 'contato sem principal responde 422');
+    afirmarIgual(
+        ['contatos' => 'Marque um e-mail como principal.'],
+        corpo($semPrincipal)['error']['fields'] ?? [],
+        'com a mensagem em contatos',
+    );
+
+    $invalido = api('POST', '/pessoas', pessoa(['contatos' => [
+        ['tipo' => 'telefone', 'valor' => '11988887777', 'principal' => true],
+        ['tipo' => 'telefone', 'valor' => '123', 'principal' => false],
+    ]]));
+    afirmarIgual(
+        ['contatos.1.valor'],
+        array_keys(corpo($invalido)['error']['fields'] ?? []),
+        'contato inválido aponta a posição dele na lista',
+    );
+
+    $trocado = api('PUT', '/pessoas/' . $id, pessoa([
+        'cpf' => $criada['cpf'] ?? '',
+        'contatos' => [['tipo' => 'email', 'valor' => 'novo@exemplo.com', 'principal' => true]],
+    ]));
+    afirmarIgual(
+        [['tipo' => 'email', 'valor' => 'novo@exemplo.com', 'principal' => true]],
+        corpo($trocado)['data']['contatos'] ?? null,
+        'atualizar substitui a lista de contatos',
+    );
+
+    apagar($id);
+    apagar($semContato);
+
+    return 8;
+}
+
 function testeFiltroPorCategoria(): int
 {
     $fornecedor = cadastrar(pessoa(['categorias' => ['funcionario', 'fornecedor']]));

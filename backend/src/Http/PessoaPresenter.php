@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Domain\Contato;
 use App\Domain\Pessoa;
 use DateTimeImmutable;
 
@@ -28,6 +29,10 @@ final class PessoaPresenter
             'data_nascimento' => $pessoa->dataNascimento(),
             'idade' => $pessoa->idadeEm($hoje),
             'endereco' => $pessoa->endereco()?->paraArray(),
+            'contatos' => array_map(
+                static fn (Contato $contato): array => $contato->paraArray(),
+                $pessoa->contatos(),
+            ),
             'categorias' => $pessoa->categorias(),
         ];
     }

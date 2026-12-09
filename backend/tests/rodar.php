@@ -32,6 +32,7 @@ $testes = [
     'atualizar' => 'testeAtualizar',
     'remover' => 'testeRemover',
     'endereço' => 'testeEnderecoPelaApi',
+    'contatos' => 'testeContatosPelaApi',
     'filtro por categoria' => 'testeFiltroPorCategoria',
     'rota inexistente' => 'testeRotaInexistente',
     'método não permitido' => 'testeMetodoNaoPermitido',

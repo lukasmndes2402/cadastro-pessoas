@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contato;
 use App\Domain\Cpf;
 use App\Domain\Endereco;
 use App\Domain\Pessoa;
@@ -180,6 +181,62 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         new Pessoa((int) $dora->id(), 'Dora Reis', new Cpf('71428793860'), 'SP-9', 'Lea Reis', '1979-11-30', ['cliente'], null),
     );
     afirmarIgual(null, $repositorio->buscar((int) $dora->id())?->endereco(), "[$onde] atualizar sem endereço apaga o que havia");
+    $casos++;
+
+    $contatosDe = static fn (?Pessoa $pessoa): array => array_map(
+        static fn (Contato $contato): array => $contato->paraArray(),
+        $pessoa?->contatos() ?? [],
+    );
+    $elis = $repositorio->criar(new Pessoa(
+        null,
+        'Elis Vaz',
+        new Cpf('15350946056'),
+        'RS-4',
+        'Ivone Vaz',
+        '1995-08-21',
+        ['fornecedor'],
+        null,
+        [
+            new Contato('telefone', '51988887777', false),
+            new Contato('email', 'elis@exemplo.com', true),
+            new Contato('telefone', '5133334444', true),
+        ],
+    ));
+    afirmarIgual(
+        [
+            ['tipo' => 'telefone', 'valor' => '51988887777', 'principal' => false],
+            ['tipo' => 'email', 'valor' => 'elis@exemplo.com', 'principal' => true],
+            ['tipo' => 'telefone', 'valor' => '5133334444', 'principal' => true],
+        ],
+        $contatosDe($repositorio->buscar((int) $elis->id())),
+        "[$onde] os contatos vão e voltam na ordem informada, com o principal",
+    );
+    $casos++;
+    afirmarIgual([], $contatosDe($repositorio->buscar((int) $dora->id())), "[$onde] quem não tem contato devolve lista vazia");
+    $casos++;
+    afirmarIgual(
+        3,
+        count($repositorio->todos('fornecedor')[1]->contatos()),
+        "[$onde] a lista também traz os contatos",
+    );
+    $casos++;
+
+    $repositorio->atualizar(new Pessoa(
+        (int) $elis->id(),
+        'Elis Vaz',
+        new Cpf('15350946056'),
+        'RS-4',
+        'Ivone Vaz',
+        '1995-08-21',
+        ['fornecedor'],
+        null,
+        [new Contato('email', 'nova@exemplo.com', true)],
+    ));
+    afirmarIgual(
+        [['tipo' => 'email', 'valor' => 'nova@exemplo.com', 'principal' => true]],
+        $contatosDe($repositorio->buscar((int) $elis->id())),
+        "[$onde] atualizar substitui os contatos antigos pelos novos",
+    );
     $casos++;
 
     $erro = capturar(static fn (): Pessoa => $repositorio->criar(
