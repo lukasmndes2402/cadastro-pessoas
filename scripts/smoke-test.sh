@@ -2,13 +2,13 @@
 #
 # Teste de fumaça (smoke test) do CRUD, sem depender de jq.
 # Uso: ./scripts/smoke-test.sh
-# Variáveis opcionais: API_URL (padrão http://localhost:8081),
-#                      FRONTEND_URL (padrão http://localhost:8080)
+# Variáveis opcionais: API_URL (padrão http://127.0.0.1:8081),
+#                      FRONTEND_URL (padrão http://127.0.0.1:8080)
 
 set -euo pipefail
 
-API_URL="${API_URL:-http://localhost:8081}"
-FRONTEND_URL="${FRONTEND_URL:-http://localhost:8080}"
+API_URL="${API_URL:-http://127.0.0.1:8081}"
+FRONTEND_URL="${FRONTEND_URL:-http://127.0.0.1:8080}"
 
 falhas=0
 
@@ -44,6 +44,10 @@ gerar_cpf_valido() {
   echo "$cpf"
 }
 
+# Campos do cadastro completo, iguais em todos os corpos deste script.
+# Sem acentos de propósito: o curl do Git Bash no Windows não envia UTF-8 pela linha de comando.
+extras='"data_nascimento":"1990-05-12","categorias":["cliente","fornecedor"],"endereco":{"cep":"13010-041","logradouro":"Rua Treze de Maio","numero":"100","complemento":"","bairro":"Centro","cidade":"Campinas","uf":"SP"},"contatos":[{"tipo":"telefone","valor":"(11) 98888-7777","principal":true},{"tipo":"email","valor":"maria@exemplo.com","principal":true}]'
+
 status_http() {
   curl -s -o /dev/null -w '%{http_code}' "$@"
 }
@@ -66,7 +70,7 @@ verificar_status 'Header Access-Control-Allow-Origin' \
 
 echo "== 4. Cadastro (POST) =="
 cpf=$(gerar_cpf_valido)
-payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
+payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva",%s}' "$cpf" "$extras")
 
 resposta=$(curl -s -w '\n%{http_code}' -X POST "$API_URL/pessoas" \
   -H 'Content-Type: application/json' -d "$payload")
@@ -89,18 +93,43 @@ verificar_status 'POST /pessoas (CPF repetido)' '422' "$status"
 
 echo "== 6. CPF inválido deve ser rejeitado =="
 status=$(status_http -X POST "$API_URL/pessoas" -H 'Content-Type: application/json' \
-  -d '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza"}')
+  -d "{\"nome\":\"Joao Souza\",\"cpf\":\"111.111.111-11\",\"rg\":\"MG-1234567\",\"nome_genitora\":\"Rita Souza\",$extras}")
 verificar_status 'POST /pessoas (CPF inválido)' '422' "$status"
 
-echo "== 7. Listagem e busca (GET) =="
+echo "== 7. Listagem, busca, filtro e painel (GET) =="
 status=$(status_http "$API_URL/pessoas")
 verificar_status 'GET /pessoas' '200' "$status"
 
 status=$(status_http "$API_URL/pessoas/$id")
 verificar_status "GET /pessoas/$id" '200' "$status"
 
+if printf '%s' "$corpo" | grep -q '"idade":' \
+  && printf '%s' "$corpo" | grep -q '"cidade":"Campinas"' \
+  && printf '%s' "$corpo" | grep -q '"valor":"11988887777"'; then
+  echo '  [OK]   resposta traz idade, endereço e contatos normalizados'
+else
+  echo "  [FALHA] resposta sem os campos do cadastro completo: $corpo"
+  falhas=$((falhas + 1))
+fi
+
+status=$(status_http "$API_URL/pessoas?categoria=fornecedor")
+verificar_status 'GET /pessoas?categoria=fornecedor' '200' "$status"
+
+status=$(status_http "$API_URL/pessoas?categoria=socio")
+verificar_status 'GET /pessoas?categoria=socio (categoria inválida)' '422' "$status"
+
+painel=$(curl -s -w '\n%{http_code}' "$API_URL/painel")
+verificar_status 'GET /painel' '200' "$(echo "$painel" | tail -n 1)"
+
+if echo "$painel" | grep -q '"por_categoria"' && echo "$painel" | grep -q '"aniversariantes"'; then
+  echo '  [OK]   painel traz categorias e aniversariantes'
+else
+  echo "  [FALHA] painel incompleto: $painel"
+  falhas=$((falhas + 1))
+fi
+
 echo "== 8. Atualização (PUT) =="
-atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
+atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva",%s}' "$cpf" "$extras")
 resposta=$(curl -s -w '\n%{http_code}' -X PUT "$API_URL/pessoas/$id" \
   -H 'Content-Type: application/json' -d "$atualizado")
 status=$(echo "$resposta" | tail -n 1)

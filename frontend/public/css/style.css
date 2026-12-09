@@ -590,9 +590,13 @@ tbody tr:hover {
   background: #f8fafc;
 }
 
+/* CPF numa linha só: quebrado no meio fica difícil de conferir. */
+tbody td:nth-child(2) {
+  white-space: nowrap;
+}
+
 .grupo-acoes {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
