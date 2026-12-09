@@ -54,9 +54,11 @@ function testeCriar(): int
         is_int($criada['idade'] ?? null) && $criada['idade'] >= 36,
     );
 
+    afirmarIgual(['cliente'], $criada['categorias'] ?? null, 'e as categorias');
+
     apagar((int) ($criada['id'] ?? 0));
 
-    return 7;
+    return 8;
 }
 
 function testeCriarInvalido(): int
@@ -67,7 +69,7 @@ function testeCriarInvalido(): int
     afirmarIgual(422, $resposta['status'], 'dados inválidos respondem 422');
     afirmarIgual('validation_error', $erro['code'] ?? '', 'com code validation_error');
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'categorias'],
         array_keys($erro['fields'] ?? []),
         'e um erro por campo',
     );
@@ -152,4 +154,48 @@ function testeRemover(): int
     afirmarIgual(404, $depois['status'], 'e a pessoa some');
 
     return 3;
+}
+
+function testeFiltroPorCategoria(): int
+{
+    $fornecedor = cadastrar(pessoa(['categorias' => ['funcionario', 'fornecedor']]));
+    $cliente = cadastrar(pessoa(['categorias' => ['cliente']]));
+
+    $resposta = api('GET', '/pessoas?categoria=fornecedor');
+    $dados = corpo($resposta);
+    $ids = array_column($dados['data'] ?? [], 'id');
+
+    afirmarIgual(200, $resposta['status'], 'o filtro responde 200');
+    afirmar('traz quem é da categoria', in_array($fornecedor, $ids, true));
+    afirmar('e deixa de fora quem não é', !in_array($cliente, $ids, true));
+    afirmar(
+        'todo mundo na resposta é fornecedor',
+        array_filter(
+            $dados['data'] ?? [],
+            static fn (array $item): bool => !in_array('fornecedor', $item['categorias'] ?? [], true),
+        ) === [],
+    );
+    afirmarIgual(count($dados['data'] ?? []), $dados['meta']['total'] ?? -1, 'meta.total conta a lista filtrada');
+
+    $doFornecedor = array_values(array_filter(
+        $dados['data'] ?? [],
+        static fn (array $item): bool => ($item['id'] ?? 0) === $fornecedor,
+    ))[0] ?? [];
+    afirmarIgual(
+        ['fornecedor', 'funcionario'],
+        $doFornecedor['categorias'] ?? null,
+        'as categorias saem na ordem cliente, fornecedor, funcionário',
+    );
+
+    $invalido = api('GET', '/pessoas?categoria=socio');
+    afirmarIgual(422, $invalido['status'], 'categoria desconhecida no filtro responde 422');
+    afirmar('com o erro no campo categoria', isset(corpo($invalido)['error']['fields']['categoria']));
+
+    $vazio = api('GET', '/pessoas?categoria=');
+    afirmarIgual(200, $vazio['status'], 'filtro vazio é o mesmo que sem filtro');
+
+    apagar($fornecedor);
+    apagar($cliente);
+
+    return 9;
 }

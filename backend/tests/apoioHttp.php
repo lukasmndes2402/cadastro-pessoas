@@ -80,6 +80,7 @@ function pessoa(array $troca = []): array
         'rg' => 'MG-1234',
         'nome_genitora' => 'Ana Lima',
         'data_nascimento' => '1990-05-12',
+        'categorias' => ['cliente'],
     ];
 }
 

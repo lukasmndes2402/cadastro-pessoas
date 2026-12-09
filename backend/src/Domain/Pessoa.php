@@ -11,6 +11,12 @@ use DateTimeImmutable;
  */
 final class Pessoa
 {
+    /** @var string[] valores de Categoria, sem repetição, na ordem canônica */
+    private readonly array $categorias;
+
+    /**
+     * @param string[] $categorias
+     */
     public function __construct(
         private readonly ?int $id,
         private readonly string $nome,
@@ -18,7 +24,9 @@ final class Pessoa
         private readonly string $rg,
         private readonly string $nomeGenitora,
         private readonly ?string $dataNascimento = null,
+        array $categorias = [],
     ) {
+        $this->categorias = Categoria::normalizar($categorias);
     }
 
     public function id(): ?int
@@ -53,6 +61,14 @@ final class Pessoa
     }
 
     /**
+     * @return string[]
+     */
+    public function categorias(): array
+    {
+        return $this->categorias;
+    }
+
+    /**
      * Idade em anos completos no dia informado. Não é guardada: muda sozinha
      * a cada aniversário. Quem nasceu em 29/02 vira em 1º/03 nos anos comuns.
      */
@@ -73,6 +89,6 @@ final class Pessoa
      */
     public function comId(int $id): self
     {
-        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->dataNascimento);
+        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->dataNascimento, $this->categorias);
     }
 }

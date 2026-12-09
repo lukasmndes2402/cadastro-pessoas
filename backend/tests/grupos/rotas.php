@@ -28,6 +28,22 @@ function pedidoDeTeste(string $metodo, string $caminho): Request
 function testeRotas(): int
 {
     $casos = 0;
+
+    $comConsulta = pedidoDeTeste('GET', '/pessoas?categoria=cliente&vazio=');
+    afirmarIgual('/pessoas', $comConsulta->path(), 'o caminho não inclui a consulta');
+    $casos++;
+    afirmarIgual('cliente', $comConsulta->query('categoria'), 'query lê um parâmetro da consulta');
+    $casos++;
+    afirmarIgual('', $comConsulta->query('vazio'), 'parâmetro vazio vem como texto vazio');
+    $casos++;
+    afirmarIgual(null, $comConsulta->query('ausente'), 'parâmetro ausente vem como null');
+    $casos++;
+    afirmarIgual(
+        null,
+        pedidoDeTeste('GET', '/pessoas?categoria[]=cliente')->query('categoria'),
+        'parâmetro em forma de lista é ignorado',
+    );
+    $casos++;
     $construcoes = 0;
 
     $router = new Router();

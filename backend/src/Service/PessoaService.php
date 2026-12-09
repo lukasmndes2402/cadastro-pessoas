@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Domain\Categoria;
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
+use App\Domain\PessoaValidator;
 use App\Domain\PessoaValidatorInterface;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
@@ -27,11 +29,21 @@ final class PessoaService
     }
 
     /**
+     * @param string|null $categoria quando informada, só quem tem essa categoria
      * @return Pessoa[]
      */
-    public function listar(): array
+    public function listar(?string $categoria = null): array
     {
-        return $this->repository->todos();
+        // Filtro vazio (?categoria=) é o mesmo que nenhum filtro.
+        if ($categoria === null || $categoria === '') {
+            return $this->repository->todos();
+        }
+
+        if (!Categoria::existe($categoria)) {
+            throw new ValidationException(['categoria' => PessoaValidator::MENSAGEM_CATEGORIA_INVALIDA]);
+        }
+
+        return $this->repository->todos($categoria);
     }
 
     public function buscar(int $id): Pessoa
@@ -82,7 +94,7 @@ final class PessoaService
 
     /**
      * @param array<string, mixed> $dados
-     * @return array<string, string>
+     * @return array<string, mixed>
      */
     private function validar(array $dados, ?int $idIgnorado): array
     {
@@ -110,7 +122,7 @@ final class PessoaService
     }
 
     /**
-     * @param array<string, string> $dados
+     * @param array<string, mixed> $dados
      */
     private function montar(?int $id, array $dados): Pessoa
     {
@@ -121,6 +133,7 @@ final class PessoaService
             $dados['rg'],
             $dados['nome_genitora'],
             $dados['data_nascimento'],
+            $dados['categorias'],
         );
     }
 }

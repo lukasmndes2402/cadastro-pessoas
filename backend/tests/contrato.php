@@ -113,6 +113,49 @@ function contrato(PessoaRepository $repositorio, string $onde): int
     );
     $casos++;
 
+    // Neste ponto: Zeca Prado, ana Clara (sem categoria) e Bento Dias.
+    $carla = $repositorio->criar(
+        new Pessoa(null, 'Carla Nunes', new Cpf('86288366757'), 'PE-3', 'Eva Nunes', '1988-03-02', ['cliente', 'funcionario']),
+    );
+    afirmarIgual(
+        ['cliente', 'funcionario'],
+        $repositorio->buscar((int) $carla->id())?->categorias(),
+        "[$onde] as categorias vão e voltam",
+    );
+    $casos++;
+    afirmarIgual([], $repositorio->buscarPorCpf('52998224725')?->categorias(), "[$onde] quem não tem categoria devolve lista vazia");
+    $casos++;
+
+    $repositorio->atualizar(
+        new Pessoa((int) $comData->id(), 'Bento Dias', new Cpf('39053344705'), 'BA-7', 'Lia Dias', '1991-06-13', ['funcionario']),
+    );
+    $nomes = static fn (array $pessoas): array => array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $pessoas);
+
+    afirmarIgual(['Bento Dias', 'Carla Nunes'], $nomes($repositorio->todos('funcionario')), "[$onde] todos(categoria) filtra e mantém a ordem por nome");
+    $casos++;
+    afirmarIgual(['Carla Nunes'], $nomes($repositorio->todos('cliente')), "[$onde] cada categoria traz só os seus");
+    $casos++;
+    afirmarIgual([], $repositorio->todos('fornecedor'), "[$onde] categoria sem ninguém devolve lista vazia");
+    $casos++;
+    afirmarIgual(4, count($repositorio->todos()), "[$onde] sem filtro vêm todos, com ou sem categoria");
+    $casos++;
+    afirmarIgual(
+        ['cliente', 'funcionario'],
+        $repositorio->todos('cliente')[0]->categorias(),
+        "[$onde] a pessoa filtrada vem com todas as categorias dela, não só a do filtro",
+    );
+    $casos++;
+
+    $repositorio->atualizar(
+        new Pessoa((int) $carla->id(), 'Carla Nunes', new Cpf('86288366757'), 'PE-3', 'Eva Nunes', '1988-03-02', ['fornecedor']),
+    );
+    afirmarIgual(
+        [[], ['Carla Nunes']],
+        [$repositorio->todos('cliente'), $nomes($repositorio->todos('fornecedor'))],
+        "[$onde] atualizar troca as categorias: a antiga some do filtro",
+    );
+    $casos++;
+
     $erro = capturar(static fn (): Pessoa => $repositorio->criar(
         new Pessoa(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
     ));

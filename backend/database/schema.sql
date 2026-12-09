@@ -15,3 +15,13 @@ CREATE TABLE IF NOT EXISTS pessoas (
 );
 
 CREATE INDEX IF NOT EXISTS idx_pessoas_nome ON pessoas (nome);
+
+-- Categorias de cada pessoa (uma linha por categoria). Os valores válidos
+-- também estão em src/Domain/Categoria.php.
+CREATE TABLE IF NOT EXISTS pessoa_categorias (
+    pessoa_id  INTEGER NOT NULL REFERENCES pessoas(id) ON DELETE CASCADE,
+    categoria  TEXT NOT NULL CHECK (categoria IN ('cliente', 'fornecedor', 'funcionario')),
+    PRIMARY KEY (pessoa_id, categoria)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pessoa_categorias_categoria ON pessoa_categorias (categoria);

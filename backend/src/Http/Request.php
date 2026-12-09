@@ -15,12 +15,14 @@ final class Request
 {
     /**
      * @param array<string, string> $headers
+     * @param array<string, mixed> $query
      */
     private function __construct(
         private readonly string $method,
         private readonly string $path,
         private readonly array $headers,
         private readonly string $rawBody,
+        private readonly array $query = [],
     ) {
     }
 
@@ -28,12 +30,14 @@ final class Request
     {
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
         $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
+        parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
 
         return new self(
             strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
             $path === '/' ? $path : rtrim($path, '/'),
             self::headersFromServer($_SERVER),
             (string) file_get_contents('php://input'),
+            $query,
         );
     }
 
@@ -45,6 +49,17 @@ final class Request
     public function path(): string
     {
         return $this->path;
+    }
+
+    /**
+     * Parâmetro da consulta (?categoria=cliente). null quando ausente ou
+     * quando veio em forma de lista (?categoria[]=x), que a API não usa.
+     */
+    public function query(string $nome): ?string
+    {
+        $valor = $this->query[$nome] ?? null;
+
+        return is_string($valor) ? $valor : null;
     }
 
     public function header(string $name): ?string

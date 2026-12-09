@@ -23,9 +23,12 @@ final class PessoaController
     ) {
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $pessoas = array_map($this->apresentar(...), $this->service->listar());
+        $pessoas = array_map(
+            $this->apresentar(...),
+            $this->service->listar($request->query('categoria')),
+        );
 
         return Response::json([
             'data' => $pessoas,

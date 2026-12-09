@@ -19,6 +19,8 @@ final class PessoaValidator implements PessoaValidatorInterface
     private const RG_MAXIMO = 20;
     private const IDADE_MAXIMA = 130;
 
+    public const MENSAGEM_CATEGORIA_INVALIDA = 'Categoria inválida. Use cliente, fornecedor ou funcionario.';
+
     public function __construct(private readonly Relogio $relogio = new RelogioDoSistema())
     {
     }
@@ -36,6 +38,9 @@ final class PessoaValidator implements PessoaValidatorInterface
             'data_nascimento' => $this->texto($dados, 'data_nascimento'),
         ];
 
+        $erroDeCategorias = $this->validarCategorias($dados['categorias'] ?? null);
+        $normalizados['categorias'] = $erroDeCategorias === null ? Categoria::normalizar($dados['categorias']) : [];
+
         $erros = array_filter(
             [
                 'nome' => $this->validarNome($normalizados['nome'], 'nome'),
@@ -43,6 +48,7 @@ final class PessoaValidator implements PessoaValidatorInterface
                 'rg' => $this->validarRg($normalizados['rg']),
                 'nome_genitora' => $this->validarNome($normalizados['nome_genitora'], 'nome da genitora'),
                 'data_nascimento' => $this->validarNascimento($normalizados['data_nascimento']),
+                'categorias' => $erroDeCategorias,
             ],
             static fn (?string $erro): bool => $erro !== null,
         );
@@ -143,6 +149,21 @@ final class PessoaValidator implements PessoaValidatorInterface
 
         if ($nascimento < $hoje->modify(sprintf('-%d years', self::IDADE_MAXIMA))) {
             return sprintf('A data de nascimento não pode ser de mais de %d anos atrás.', self::IDADE_MAXIMA);
+        }
+
+        return null;
+    }
+
+    private function validarCategorias(mixed $categorias): ?string
+    {
+        if (!is_array($categorias) || $categorias === [] || !array_is_list($categorias)) {
+            return 'Escolha pelo menos uma categoria.';
+        }
+
+        foreach ($categorias as $categoria) {
+            if (!Categoria::existe($categoria)) {
+                return self::MENSAGEM_CATEGORIA_INVALIDA;
+            }
         }
 
         return null;

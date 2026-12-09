@@ -17,6 +17,7 @@ function dadosValidos(array $troca = []): array
         'rg' => 'MG-1234',
         'nome_genitora' => 'Ana Lima',
         'data_nascimento' => '1990-05-12',
+        'categorias' => ['cliente'],
     ];
 }
 
@@ -95,9 +96,41 @@ function testeValidacao(): int
     );
     $casos++;
 
+    $semCategoria = 'Escolha pelo menos uma categoria.';
+    $categoriaInvalida = 'Categoria inválida. Use cliente, fornecedor ou funcionario.';
+    $categoriasRecusadas = [
+        'lista vazia' => [[], $semCategoria],
+        'null' => [null, $semCategoria],
+        'texto no lugar da lista' => ['cliente', $semCategoria],
+        'número no lugar da lista' => [7, $semCategoria],
+        'valor desconhecido' => [['cliente', 'socio'], $categoriaInvalida],
+        'item que não é texto' => [[['cliente']], $categoriaInvalida],
+        'item com maiúsculas' => [['Cliente'], $categoriaInvalida],
+        'objeto no lugar da lista' => [['a' => 'cliente'], $semCategoria],
+    ];
+
+    foreach ($categoriasRecusadas as $descricao => [$valor, $mensagem]) {
+        $erros = $validador->validar(dadosValidos(['categorias' => $valor]))->erros();
+        afirmarIgual(['categorias' => $mensagem], $erros, "recusa categorias: $descricao");
+        $casos++;
+    }
+
+    afirmarIgual(
+        ['cliente', 'funcionario'],
+        $validador->validar(dadosValidos(['categorias' => ['funcionario', 'cliente', 'cliente']]))->dados()['categorias'],
+        'categorias repetidas viram uma só, na ordem cliente, fornecedor, funcionário',
+    );
+    $casos++;
+    afirmarIgual(
+        ['cliente', 'fornecedor', 'funcionario'],
+        $validador->validar(dadosValidos(['categorias' => ['funcionario', 'fornecedor', 'cliente']]))->dados()['categorias'],
+        'aceita as três categorias juntas',
+    );
+    $casos++;
+
     $tudoErrado = $validador->validar(['nome' => '', 'cpf' => '', 'rg' => '', 'nome_genitora' => '']);
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'categorias'],
         array_keys($tudoErrado->erros()),
         'devolve um erro por campo, todos de uma vez',
     );

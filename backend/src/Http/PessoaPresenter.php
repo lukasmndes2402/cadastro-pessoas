@@ -27,6 +27,7 @@ final class PessoaPresenter
             'nome_genitora' => $pessoa->nomeGenitora(),
             'data_nascimento' => $pessoa->dataNascimento(),
             'idade' => $pessoa->idadeEm($hoje),
+            'categorias' => $pessoa->categorias(),
         ];
     }
 }

@@ -24,9 +24,12 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
 
     private int $proximoId = 1;
 
-    public function todos(): array
+    public function todos(?string $categoria = null): array
     {
-        $pessoas = array_values($this->pessoas);
+        $pessoas = array_values(array_filter(
+            $this->pessoas,
+            static fn (Pessoa $pessoa): bool => $categoria === null || in_array($categoria, $pessoa->categorias(), true),
+        ));
 
         usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
             $porNome = strcasecmp($a->nome(), $b->nome());

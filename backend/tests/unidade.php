@@ -47,6 +47,7 @@ $testes = [
     'erros' => 'testeErros',
     'idade' => 'testeIdade',
     'esquema' => 'testeEsquema',
+    'repositório PDO' => 'testeRepositorioPdo',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
     'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),

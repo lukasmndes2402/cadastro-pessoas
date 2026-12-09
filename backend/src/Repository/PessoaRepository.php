@@ -13,9 +13,12 @@ use App\Domain\Pessoa;
 interface PessoaRepository
 {
     /**
+     * Ordenados por nome, sem diferenciar maiúsculas.
+     *
+     * @param string|null $categoria quando informada, só quem tem essa categoria
      * @return Pessoa[]
      */
-    public function todos(): array;
+    public function todos(?string $categoria = null): array;
 
     public function buscar(int $id): ?Pessoa;
 

@@ -7,7 +7,15 @@ namespace App\Repository;
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
 use PDO;
+use Throwable;
 
+/**
+ * Único lugar do sistema que escreve SQL.
+ *
+ * Uma pessoa ocupa mais de uma tabela (as categorias ficam em
+ * pessoa_categorias), então criar e atualizar rodam numa transação:
+ * ou grava tudo, ou não grava nada.
+ */
 final class PdoPessoaRepository implements PessoaRepository
 {
     private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, data_nascimento';
@@ -16,69 +24,133 @@ final class PdoPessoaRepository implements PessoaRepository
     {
     }
 
-    public function todos(): array
+    public function todos(?string $categoria = null): array
     {
-        $statement = $this->pdo->query(
-            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome COLLATE NOCASE, id',
-        );
+        $filtro = '';
+        $parametros = [];
 
-        return array_map([$this, 'hydrate'], $statement->fetchAll());
+        if ($categoria !== null) {
+            $filtro = 'WHERE EXISTS (
+                SELECT 1 FROM pessoa_categorias c
+                 WHERE c.pessoa_id = pessoas.id AND c.categoria = :categoria
+            )';
+            $parametros['categoria'] = $categoria;
+        }
+
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM pessoas ' . $filtro . ' ORDER BY nome COLLATE NOCASE, id',
+        );
+        $statement->execute($parametros);
+
+        return $this->hydrateAll($statement->fetchAll());
     }
 
     public function buscar(int $id): ?Pessoa
     {
         $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE id = :id');
         $statement->execute(['id' => $id]);
-        $row = $statement->fetch();
 
-        return $row === false ? null : $this->hydrate($row);
+        return $this->hydrateAll($statement->fetchAll())[0] ?? null;
     }
 
     public function buscarPorCpf(string $cpf): ?Pessoa
     {
         $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE cpf = :cpf');
         $statement->execute(['cpf' => $cpf]);
-        $row = $statement->fetch();
 
-        return $row === false ? null : $this->hydrate($row);
+        return $this->hydrateAll($statement->fetchAll())[0] ?? null;
     }
 
     public function criar(Pessoa $pessoa): Pessoa
     {
-        $statement = $this->pdo->prepare(
-            'INSERT INTO pessoas (nome, cpf, rg, nome_genitora, data_nascimento)
-             VALUES (:nome, :cpf, :rg, :nome_genitora, :data_nascimento)',
-        );
+        return $this->emTransacao(function () use ($pessoa): Pessoa {
+            $statement = $this->pdo->prepare(
+                'INSERT INTO pessoas (nome, cpf, rg, nome_genitora, data_nascimento)
+                 VALUES (:nome, :cpf, :rg, :nome_genitora, :data_nascimento)',
+            );
+            $statement->execute($this->toParameters($pessoa));
 
-        $statement->execute($this->toParameters($pessoa));
+            $gravada = $pessoa->comId((int) $this->pdo->lastInsertId());
+            $this->gravarDependentes($gravada);
 
-        return $pessoa->comId((int) $this->pdo->lastInsertId());
+            return $gravada;
+        });
     }
 
     public function atualizar(Pessoa $pessoa): bool
     {
-        $statement = $this->pdo->prepare(
-            'UPDATE pessoas
-                SET nome = :nome,
-                    cpf = :cpf,
-                    rg = :rg,
-                    nome_genitora = :nome_genitora,
-                    data_nascimento = :data_nascimento,
-                    atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
-              WHERE id = :id',
-        );
+        return $this->emTransacao(function () use ($pessoa): bool {
+            $statement = $this->pdo->prepare(
+                'UPDATE pessoas
+                    SET nome = :nome,
+                        cpf = :cpf,
+                        rg = :rg,
+                        nome_genitora = :nome_genitora,
+                        data_nascimento = :data_nascimento,
+                        atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
+                  WHERE id = :id',
+            );
+            $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
 
-        $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
+            if ($statement->rowCount() === 0) {
+                return false;
+            }
 
-        return $statement->rowCount() > 0;
+            $this->apagarDependentes((int) $pessoa->id());
+            $this->gravarDependentes($pessoa);
+
+            return true;
+        });
     }
 
     public function remover(int $id): bool
     {
+        // As tabelas dependentes têm ON DELETE CASCADE: somem junto.
         $statement = $this->pdo->prepare('DELETE FROM pessoas WHERE id = :id');
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0;
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $operacao
+     * @return T
+     */
+    private function emTransacao(callable $operacao): mixed
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $resultado = $operacao();
+            $this->pdo->commit();
+
+            return $resultado;
+        } catch (Throwable $erro) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $erro;
+        }
+    }
+
+    /** Grava o que mora fora da tabela pessoas. Espera a pessoa já com id. */
+    private function gravarDependentes(Pessoa $pessoa): void
+    {
+        $statement = $this->pdo->prepare(
+            'INSERT INTO pessoa_categorias (pessoa_id, categoria) VALUES (:pessoa_id, :categoria)',
+        );
+
+        foreach ($pessoa->categorias() as $categoria) {
+            $statement->execute(['pessoa_id' => $pessoa->id(), 'categoria' => $categoria]);
+        }
+    }
+
+    private function apagarDependentes(int $pessoaId): void
+    {
+        $statement = $this->pdo->prepare('DELETE FROM pessoa_categorias WHERE pessoa_id = :pessoa_id');
+        $statement->execute(['pessoa_id' => $pessoaId]);
     }
 
     /**
@@ -96,17 +168,69 @@ final class PdoPessoaRepository implements PessoaRepository
     }
 
     /**
-     * @param array<string, mixed> $row
+     * Monta as entidades de uma vez: uma consulta por tabela dependente para
+     * a lista inteira, em vez de uma por pessoa.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<Pessoa>
      */
-    private function hydrate(array $row): Pessoa
+    private function hydrateAll(array $rows): array
     {
-        return new Pessoa(
-            (int) $row['id'],
-            (string) $row['nome'],
-            new Cpf((string) $row['cpf']),
-            (string) $row['rg'],
-            (string) $row['nome_genitora'],
-            $row['data_nascimento'] === null ? null : (string) $row['data_nascimento'],
+        if ($rows === []) {
+            return [];
+        }
+
+        $categorias = $this->categoriasDe(array_map(static fn (array $row): int => (int) $row['id'], $rows));
+
+        return array_map(
+            static fn (array $row): Pessoa => new Pessoa(
+                (int) $row['id'],
+                (string) $row['nome'],
+                new Cpf((string) $row['cpf']),
+                (string) $row['rg'],
+                (string) $row['nome_genitora'],
+                $row['data_nascimento'] === null ? null : (string) $row['data_nascimento'],
+                $categorias[(int) $row['id']] ?? [],
+            ),
+            $rows,
         );
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array<int, list<string>> categorias agrupadas por id da pessoa
+     */
+    private function categoriasDe(array $ids): array
+    {
+        $agrupadas = [];
+
+        foreach ($this->dependentesDe('pessoa_categorias', 'pessoa_id, categoria', $ids) as $row) {
+            $agrupadas[(int) $row['pessoa_id']][] = (string) $row['categoria'];
+        }
+
+        return $agrupadas;
+    }
+
+    /**
+     * Linhas de uma tabela dependente para um conjunto de pessoas. Em blocos,
+     * porque o SQLite limita a quantidade de parâmetros por consulta.
+     *
+     * @param list<int> $ids
+     * @return list<array<string, mixed>>
+     */
+    private function dependentesDe(string $tabela, string $colunas, array $ids, string $ordem = ''): array
+    {
+        $linhas = [];
+
+        foreach (array_chunk($ids, 500) as $bloco) {
+            $marcadores = implode(', ', array_fill(0, count($bloco), '?'));
+            $statement = $this->pdo->prepare(
+                "SELECT $colunas FROM $tabela WHERE pessoa_id IN ($marcadores) $ordem",
+            );
+            $statement->execute($bloco);
+            array_push($linhas, ...$statement->fetchAll());
+        }
+
+        return $linhas;
     }
 }

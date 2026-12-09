@@ -38,6 +38,29 @@ function testeServico(): int
     $casos++;
     afirmarIgual('1990-05-12', $maria->dataNascimento(), 'criar guarda a data de nascimento');
     $casos++;
+    afirmarIgual(['cliente'], $maria->categorias(), 'e as categorias');
+    $casos++;
+
+    [, $filtrado] = servicoDeTeste();
+    $filtrado->criar(dadosValidos(['categorias' => ['cliente', 'funcionario']]));
+    $filtrado->criar(dadosValidos(['nome' => 'Zeca Prado', 'cpf' => '529.982.247-25', 'categorias' => ['fornecedor']]));
+    $nomes = static fn (array $pessoas): array => array_map(static fn ($pessoa): string => $pessoa->nome(), $pessoas);
+
+    afirmarIgual(['Maria da Silva'], $nomes($filtrado->listar('funcionario')), 'listar filtra por categoria');
+    $casos++;
+    afirmarIgual(['Zeca Prado'], $nomes($filtrado->listar('fornecedor')), 'cada categoria traz só os seus');
+    $casos++;
+    afirmarIgual(2, count($filtrado->listar(null)), 'sem filtro vêm todos');
+    $casos++;
+    afirmarIgual(2, count($filtrado->listar('')), 'filtro vazio é o mesmo que sem filtro');
+    $casos++;
+    $filtroErrado = capturar(static fn () => $filtrado->listar('socio'));
+    afirmarIgual(
+        ['categoria' => 'Categoria inválida. Use cliente, fornecedor ou funcionario.'],
+        $filtroErrado instanceof ValidationException ? $filtroErrado->fields() : [],
+        'filtro com categoria desconhecida vira erro no campo categoria',
+    );
+    $casos++;
 
     $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outra Pessoa'])));
     afirmar('CPF repetido vira ValidationException', $duplicada instanceof ValidationException);
@@ -79,7 +102,7 @@ function testeServico(): int
     afirmar('dados inválidos viram ValidationException', $invalida instanceof ValidationException);
     $casos++;
     afirmarIgual(
-        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
+        ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'categorias'],
         $invalida instanceof ValidationException ? array_keys($invalida->fields()) : [],
         'com um erro por campo',
     );
