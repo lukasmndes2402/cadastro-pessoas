@@ -46,8 +46,8 @@
               <tr>
                 <th scope="col">Nome</th>
                 <th scope="col">CPF</th>
-                <th scope="col">Nascimento</th>
                 <th scope="col">Idade</th>
+                <th scope="col">Cidade/UF</th>
                 <th scope="col">Categorias</th>
                 <th scope="col">Ações</th>
               </tr>
@@ -155,6 +155,65 @@
 
           <div id="categorias" class="opcoes" aria-describedby="erro-categorias"></div>
           <p class="erro-campo" id="erro-categorias" data-erro-de="categorias" role="alert" hidden></p>
+        </fieldset>
+
+        <fieldset class="cartao bloco">
+          <legend>Endereço <span class="opcional">(opcional)</span></legend>
+
+          <div class="grade grade-endereco">
+            <div class="campo campo-cep">
+              <label for="endereco-cep">CEP</label>
+              <input
+                type="text"
+                id="endereco-cep"
+                name="endereco-cep"
+                inputmode="numeric"
+                maxlength="9"
+                placeholder="00000-000"
+                autocomplete="postal-code"
+                aria-describedby="cep-situacao erro-endereco-cep"
+              >
+              <p class="situacao-campo" id="cep-situacao" role="status" aria-live="polite" hidden></p>
+              <p class="erro-campo" id="erro-endereco-cep" data-erro-de="endereco.cep" role="alert" hidden></p>
+            </div>
+
+            <div class="campo campo-largo">
+              <label for="endereco-logradouro">Rua / logradouro</label>
+              <input type="text" id="endereco-logradouro" name="endereco-logradouro" maxlength="120" autocomplete="address-line1" aria-describedby="erro-endereco-logradouro">
+              <p class="erro-campo" id="erro-endereco-logradouro" data-erro-de="endereco.logradouro" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="endereco-numero">Número</label>
+              <input type="text" id="endereco-numero" name="endereco-numero" maxlength="10" autocomplete="off" aria-describedby="erro-endereco-numero">
+              <p class="erro-campo" id="erro-endereco-numero" data-erro-de="endereco.numero" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="endereco-complemento">Complemento</label>
+              <input type="text" id="endereco-complemento" name="endereco-complemento" maxlength="60" autocomplete="address-line2" aria-describedby="erro-endereco-complemento">
+              <p class="erro-campo" id="erro-endereco-complemento" data-erro-de="endereco.complemento" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="endereco-bairro">Bairro</label>
+              <input type="text" id="endereco-bairro" name="endereco-bairro" maxlength="80" autocomplete="off" aria-describedby="erro-endereco-bairro">
+              <p class="erro-campo" id="erro-endereco-bairro" data-erro-de="endereco.bairro" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="endereco-cidade">Cidade</label>
+              <input type="text" id="endereco-cidade" name="endereco-cidade" maxlength="80" autocomplete="address-level2" aria-describedby="erro-endereco-cidade">
+              <p class="erro-campo" id="erro-endereco-cidade" data-erro-de="endereco.cidade" role="alert" hidden></p>
+            </div>
+
+            <div class="campo campo-uf">
+              <label for="endereco-uf">Estado</label>
+              <select id="endereco-uf" name="endereco-uf" autocomplete="address-level1" aria-describedby="erro-endereco-uf"></select>
+              <p class="erro-campo" id="erro-endereco-uf" data-erro-de="endereco.uf" role="alert" hidden></p>
+            </div>
+          </div>
+          <p class="erro-campo" data-erro-de="endereco" role="alert" hidden></p>
         </fieldset>
 
         <div class="acoes-formulario">

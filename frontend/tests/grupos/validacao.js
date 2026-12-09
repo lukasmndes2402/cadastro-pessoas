@@ -58,6 +58,49 @@ export function testeValidacao() {
     casos += 1;
   });
 
+  const endereco = (troca = {}) => ({
+    cep: '01001-000',
+    logradouro: 'Praça da Sé',
+    numero: '100',
+    complemento: '',
+    bairro: 'Sé',
+    cidade: 'São Paulo',
+    uf: 'SP',
+    ...troca,
+  });
+  const comEndereco = (valor) => validarPessoa(dadosValidos({ endereco: valor }), HOJE);
+
+  afirmarIgual({}, comEndereco(null), 'sem endereço é válido');
+  casos += 1;
+  afirmarIgual({}, comEndereco(endereco()), 'endereço completo é válido');
+  casos += 1;
+  afirmarIgual({}, comEndereco(endereco({ cep: '', logradouro: '', numero: '', bairro: '', cidade: '', uf: '' })), 'todos os campos vazios é o mesmo que sem endereço');
+  casos += 1;
+
+  [
+    ['cep vazio', { cep: '' }, 'endereco.cep', 'O CEP é obrigatório.'],
+    ['cep curto', { cep: '0100' }, 'endereco.cep', 'O CEP deve conter 8 dígitos.'],
+    ['logradouro vazio', { logradouro: ' ' }, 'endereco.logradouro', 'O logradouro é obrigatório.'],
+    ['número vazio', { numero: '' }, 'endereco.numero', 'O número é obrigatório.'],
+    ['número longo', { numero: '1'.repeat(11) }, 'endereco.numero', 'O número deve ter no máximo 10 caracteres.'],
+    ['complemento longo', { complemento: 'a'.repeat(61) }, 'endereco.complemento', 'O complemento deve ter no máximo 60 caracteres.'],
+    ['bairro vazio', { bairro: '' }, 'endereco.bairro', 'O bairro é obrigatório.'],
+    ['cidade vazia', { cidade: '' }, 'endereco.cidade', 'A cidade é obrigatória.'],
+    ['cidade longa', { cidade: 'a'.repeat(81) }, 'endereco.cidade', 'A cidade deve ter no máximo 80 caracteres.'],
+    ['uf vazia', { uf: '' }, 'endereco.uf', 'O estado é obrigatório.'],
+    ['uf que não existe', { uf: 'XX' }, 'endereco.uf', 'Estado inválido. Use a sigla com duas letras, como SP.'],
+  ].forEach(([descricao, troca, campo, mensagem]) => {
+    afirmarIgual({ [campo]: mensagem }, comEndereco(endereco(troca)), `recusa endereço com ${descricao}`);
+    casos += 1;
+  });
+
+  afirmarIgual(
+    ['endereco.logradouro', 'endereco.numero', 'endereco.bairro', 'endereco.cidade', 'endereco.uf'],
+    Object.keys(comEndereco({ cep: '01001-000' })),
+    'endereço só com CEP aponta cada campo que falta',
+  );
+  casos += 1;
+
   const tudoErrado = validarPessoa({ nome: '', cpf: '', rg: '', nome_genitora: '' });
 
   afirmarIgual(

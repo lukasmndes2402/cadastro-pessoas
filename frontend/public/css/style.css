@@ -187,7 +187,8 @@ body {
   font-weight: 500;
 }
 
-.campo input {
+.campo input,
+.campo select {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--cor-borda);
   border-radius: 8px;
@@ -196,14 +197,47 @@ body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.campo input:focus {
+.campo input:focus,
+.campo select:focus {
   outline: none;
   border-color: var(--cor-primaria);
   box-shadow: 0 0 0 3px rgba(26, 95, 180, 0.18);
 }
 
-.campo input.campo-invalido {
+.campo input.campo-invalido,
+.campo select.campo-invalido {
   border-color: var(--cor-perigo);
+}
+
+.campo select {
+  background: #ffffff;
+}
+
+.campo-largo {
+  grid-column: span 2;
+}
+
+.opcional {
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.situacao-campo {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.situacao-campo--info {
+  color: var(--cor-texto-suave);
+}
+
+.situacao-campo--sucesso {
+  color: var(--cor-sucesso-texto);
+}
+
+.situacao-campo--aviso {
+  color: #8a5300;
 }
 
 .erro-campo {
@@ -434,6 +468,10 @@ tbody tr:hover {
 }
 
 @media (max-width: 600px) {
+  .campo-largo {
+    grid-column: auto;
+  }
+
   .topo-conteudo {
     flex-direction: column;
     align-items: flex-start;

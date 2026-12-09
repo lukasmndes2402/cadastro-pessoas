@@ -1,6 +1,5 @@
 import { rotuloDaCategoria } from '../categorias.js';
 import { formatarCpf } from '../cpf.js';
-import { formatarData } from '../datas.js';
 
 /**
  * Tabela de cadastros: estado de carregamento e renderização das linhas.
@@ -52,8 +51,8 @@ function criarLinha(pessoa, acoes) {
   linha.append(
     criarCelula(pessoa.nome),
     criarCelula(formatarCpf(pessoa.cpf)),
-    criarCelula(formatarData(pessoa.data_nascimento) || '–'),
     criarCelula(pessoa.idade === null || pessoa.idade === undefined ? '–' : String(pessoa.idade)),
+    criarCelula(pessoa.endereco ? `${pessoa.endereco.cidade}/${pessoa.endereco.uf}` : '–'),
     criarCelulaCategorias(pessoa.categorias ?? []),
     criarCelulaAcoes(pessoa, acoes),
   );

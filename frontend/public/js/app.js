@@ -1,4 +1,5 @@
 import { ApiError, pessoasApi } from './api.js';
+import { criarCepApi, criarConsultaDeCep, mensagemDoErroDeCep } from './cep.js';
 import { lerRota, rotaDeEdicao, ROTA_PESSOAS } from './rotas.js';
 import { validarPessoa } from './validador.js';
 import * as ui from './ui.js';
@@ -27,6 +28,20 @@ let manterMensagem = false;
 
 /** Categoria escolhida no filtro da lista ('' = todas). Vale enquanto a página estiver aberta. */
 let filtroCategoria = '';
+
+/**
+ * Consulta do CEP enquanto o usuário digita. Qualquer falha só troca a
+ * linha de situação: os campos de endereço nunca ficam travados.
+ */
+const consultaDeCep = criarConsultaDeCep({
+  cepApi: criarCepApi(),
+  aoIniciar: () => ui.definirSituacaoDoCep('Buscando endereço…', 'info'),
+  aoPreencher: (endereco) => {
+    ui.preencherEndereco(endereco);
+    ui.definirSituacaoDoCep('Endereço preenchido. Confira e complete o número.', 'sucesso');
+  },
+  aoFalhar: (tipo) => ui.definirSituacaoDoCep(mensagemDoErroDeCep(tipo), 'aviso'),
+});
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -115,6 +130,7 @@ async function carregarPessoas(aindaAtual = () => true) {
 }
 
 async function abrirFormulario(id, aindaAtual) {
+  consultaDeCep.reiniciar();
   ui.limparFormulario();
 
   if (id === null) {
@@ -194,7 +210,7 @@ async function excluirPessoa(pessoa) {
 function iniciar() {
   ui.aoSubmeter(salvar);
   ui.aoCancelar(() => irPara(ROTA_PESSOAS));
-  ui.configurarEventosDeFormulario();
+  ui.configurarEventosDeFormulario({ aoDigitarCep: (valor) => consultaDeCep.consultar(valor) });
   ui.configurarFiltro((categoria) => {
     filtroCategoria = categoria;
     ui.ocultarMensagem();

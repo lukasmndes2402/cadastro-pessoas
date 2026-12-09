@@ -1,6 +1,7 @@
 import { CATEGORIAS } from './categorias.js';
 import { cpfValido, somenteDigitos } from './cpf.js';
 import { hojeIso, partesDaData } from './datas.js';
+import { UFS } from './ufs.js';
 
 const NOME_MINIMO = 3;
 const NOME_MAXIMO = 120;
@@ -109,6 +110,59 @@ function validarCategorias(categorias) {
     : 'Categoria inválida. Use cliente, fornecedor ou funcionario.';
 }
 
+/** Campos de texto do endereço: rótulo com artigo, obrigatoriedade e tamanho máximo. */
+const CAMPOS_DO_ENDERECO = {
+  logradouro: ['O logradouro', 'obrigatório', 120],
+  numero: ['O número', 'obrigatório', 10],
+  complemento: ['O complemento', null, 60],
+  bairro: ['O bairro', 'obrigatório', 80],
+  cidade: ['A cidade', 'obrigatória', 80],
+};
+
+/**
+ * Endereço é opcional, mas completo quando informado.
+ * Devolve { 'endereco.campo': mensagem }, com as mesmas chaves da API.
+ */
+function validarEndereco(endereco) {
+  if (endereco === null || endereco === undefined) {
+    return {};
+  }
+
+  const valores = { cep: somenteDigitos(endereco.cep), uf: String(endereco.uf ?? '').trim().toUpperCase() };
+
+  Object.keys(CAMPOS_DO_ENDERECO).forEach((campo) => {
+    valores[campo] = normalizar(endereco[campo]);
+  });
+
+  if (Object.values(valores).every((valor) => valor === '')) {
+    return {};
+  }
+
+  const erros = {};
+
+  if (valores.cep === '') {
+    erros['endereco.cep'] = 'O CEP é obrigatório.';
+  } else if (valores.cep.length !== 8) {
+    erros['endereco.cep'] = 'O CEP deve conter 8 dígitos.';
+  }
+
+  Object.entries(CAMPOS_DO_ENDERECO).forEach(([campo, [rotulo, obrigatorio, maximo]]) => {
+    if (valores[campo] === '' && obrigatorio !== null) {
+      erros[`endereco.${campo}`] = `${rotulo} é ${obrigatorio}.`;
+    } else if (valores[campo].length > maximo) {
+      erros[`endereco.${campo}`] = `${rotulo} deve ter no máximo ${maximo} caracteres.`;
+    }
+  });
+
+  if (valores.uf === '') {
+    erros['endereco.uf'] = 'O estado é obrigatório.';
+  } else if (!UFS.includes(valores.uf)) {
+    erros['endereco.uf'] = 'Estado inválido. Use a sigla com duas letras, como SP.';
+  }
+
+  return erros;
+}
+
 /**
  * Valida o formulário no navegador.
  * Devolve um objeto { campo: mensagem } — o mesmo formato usado pela API.
@@ -132,5 +186,5 @@ export function validarPessoa(dados, { hoje = hojeIso() } = {}) {
     }
   });
 
-  return erros;
+  return { ...erros, ...validarEndereco(dados.endereco) };
 }
