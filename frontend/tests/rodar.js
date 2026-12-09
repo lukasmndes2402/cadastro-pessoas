@@ -6,6 +6,7 @@ import { testeConfig } from './grupos/config.js';
 import { testeCpf } from './grupos/cpf.js';
 import { testeDatas } from './grupos/datas.js';
 import { testeFormulario } from './grupos/formulario.js';
+import { testePainel } from './grupos/painel.js';
 import { testeRotas } from './grupos/rotas.js';
 import { testeValidacao } from './grupos/validacao.js';
 
@@ -31,6 +32,7 @@ const testes = [
   ['categorias', testeCategorias],
   ['cep', testeCep],
   ['contatos', testeContatos],
+  ['painel', testePainel],
 ];
 
 const inicio = performance.now();

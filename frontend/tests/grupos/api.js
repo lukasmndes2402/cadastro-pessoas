@@ -50,6 +50,17 @@ export async function testeApi() {
   );
   casos += 1;
 
+  let urlDoPainel;
+  const comPainel = apiCom(async (url) => {
+    urlDoPainel = url;
+
+    return resposta({ data: { total: 3, mes: 12 } });
+  });
+  afirmarIgual({ total: 3, mes: 12 }, await comPainel.painel(), 'painel devolve o objeto de data');
+  casos += 1;
+  afirmarIgual(`${BASE}/painel`, urlDoPainel, 'chamando GET /painel');
+  casos += 1;
+
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));
   afirmarIgual({ id: 7, nome: 'Ana' }, await detalhe.buscar(7), 'buscar devolve o objeto de data');
   casos += 1;

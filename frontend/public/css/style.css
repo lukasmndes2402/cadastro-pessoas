@@ -128,6 +128,109 @@ body {
   font-size: 0.9rem;
 }
 
+.cartao-clicavel {
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cartao-clicavel:hover,
+.cartao-clicavel:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--cor-primaria), var(--sombra);
+}
+
+.painel-grade {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin-top: 1rem;
+  align-items: start;
+}
+
+.barras,
+.aniversariantes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.barra-linha {
+  display: grid;
+  grid-template-columns: minmax(2.5rem, 40%) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+}
+
+.barra-rotulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra-trilho {
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--cor-info-fundo);
+}
+
+.barra {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cor-primaria);
+}
+
+.barra-total {
+  min-width: 1.5rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.painel-vazio {
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.aniversariante {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.aniversariante-dia {
+  min-width: 2rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--cor-info-fundo);
+  color: var(--cor-info-texto);
+  font-weight: 700;
+  text-align: center;
+}
+
+.aniversariante-nome {
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.aniversariante-nome:hover {
+  color: var(--cor-primaria);
+  text-decoration: underline;
+}
+
+.aniversariante-idade {
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 .formulario {
   display: grid;
   gap: 1.25rem;

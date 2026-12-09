@@ -89,6 +89,9 @@ export function criarPessoasApi({
       return (await request(`/pessoas${consulta}`)).data;
     },
 
+    /** Os números do painel (GET /painel). */
+    painel: async () => (await request('/painel')).data,
+
     buscar: async (id) => (await request(`/pessoas/${id}`)).data,
 
     criar: async (dados) => (await request('/pessoas', { method: 'POST', body: dados })).data,

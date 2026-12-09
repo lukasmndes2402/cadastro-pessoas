@@ -87,15 +87,23 @@ async function navegar() {
 }
 
 async function carregarPainel(aindaAtual) {
+  // Clicar no cartão de uma categoria abre a lista já filtrada por ela.
+  const acoes = {
+    aoEscolherCategoria: (categoria) => {
+      filtroCategoria = categoria;
+      irPara(ROTA_PESSOAS);
+    },
+  };
+
   try {
-    const pessoas = await pessoasApi.listar();
+    const dados = await pessoasApi.painel();
 
     if (aindaAtual()) {
-      ui.renderizarPainel({ total: pessoas.length });
+      ui.renderizarPainel(dados, acoes);
     }
   } catch (erro) {
     if (aindaAtual()) {
-      ui.renderizarPainel({ total: null });
+      ui.renderizarPainel(null);
       tratarErro(erro, 'Não foi possível carregar o painel.');
     }
   }

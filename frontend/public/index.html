@@ -26,10 +26,22 @@
     <section data-tela="painel" aria-labelledby="titulo-painel" hidden>
       <h1 id="titulo-painel" class="titulo-tela">Painel</h1>
 
-      <div class="painel-cartoes">
-        <div class="cartao cartao-numero">
-          <p class="numero" id="painel-total">–</p>
-          <p class="legenda">pessoas cadastradas</p>
+      <div id="painel-cartoes" class="painel-cartoes"></div>
+
+      <div class="painel-grade">
+        <div class="cartao">
+          <h2>Por estado</h2>
+          <ul id="painel-estados" class="barras"></ul>
+        </div>
+
+        <div class="cartao">
+          <h2>Por cidade</h2>
+          <ul id="painel-cidades" class="barras"></ul>
+        </div>
+
+        <div class="cartao">
+          <h2 id="titulo-aniversariantes">Aniversariantes do mês</h2>
+          <ul id="painel-aniversariantes" class="aniversariantes"></ul>
         </div>
       </div>
     </section>
