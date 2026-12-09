@@ -1,4 +1,5 @@
 import { testeApi } from './grupos/api.js';
+import { testeCategorias } from './grupos/categorias.js';
 import { testeConfig } from './grupos/config.js';
 import { testeCpf } from './grupos/cpf.js';
 import { testeDatas } from './grupos/datas.js';
@@ -25,6 +26,7 @@ const testes = [
   ['rotas', testeRotas],
   ['config', testeConfig],
   ['datas', testeDatas],
+  ['categorias', testeCategorias],
 ];
 
 const inicio = performance.now();

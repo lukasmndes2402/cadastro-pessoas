@@ -1,3 +1,4 @@
+import { CATEGORIAS } from './categorias.js';
 import { cpfValido, somenteDigitos } from './cpf.js';
 import { hojeIso, partesDaData } from './datas.js';
 
@@ -96,6 +97,18 @@ function validarNascimento(valor, hoje) {
   return null;
 }
 
+function validarCategorias(categorias) {
+  if (!Array.isArray(categorias) || categorias.length === 0) {
+    return 'Escolha pelo menos uma categoria.';
+  }
+
+  const validas = CATEGORIAS.map((categoria) => categoria.valor);
+
+  return categorias.every((categoria) => validas.includes(categoria))
+    ? null
+    : 'Categoria inválida. Use cliente, fornecedor ou funcionario.';
+}
+
 /**
  * Valida o formulário no navegador.
  * Devolve um objeto { campo: mensagem } — o mesmo formato usado pela API.
@@ -110,6 +123,7 @@ export function validarPessoa(dados, { hoje = hojeIso() } = {}) {
     rg: validarRg(String(dados.rg ?? '').trim()),
     nome_genitora: validarNome(normalizar(dados.nome_genitora), 'nome da genitora'),
     data_nascimento: validarNascimento(String(dados.data_nascimento ?? '').trim(), hoje),
+    categorias: validarCategorias(dados.categorias),
   };
 
   Object.entries(validacoes).forEach(([campo, mensagem]) => {

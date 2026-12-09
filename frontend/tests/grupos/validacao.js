@@ -8,6 +8,7 @@ function dadosValidos(troca = {}) {
     rg: 'MG-1234',
     nome_genitora: 'Ana Lima',
     data_nascimento: '1990-05-12',
+    categorias: ['cliente'],
     ...troca,
   };
 }
@@ -46,6 +47,9 @@ export function testeValidacao() {
     ['nascimento no formato brasileiro', { data_nascimento: '12/05/1990' }, 'data_nascimento', 'A data de nascimento deve estar no formato AAAA-MM-DD.'],
     ['nascimento em 30 de fevereiro', { data_nascimento: '2023-02-30' }, 'data_nascimento', 'A data de nascimento não existe no calendário.'],
     ['nascimento amanhã', { data_nascimento: '2026-12-10' }, 'data_nascimento', 'A data de nascimento não pode estar no futuro.'],
+    ['nenhuma categoria', { categorias: [] }, 'categorias', 'Escolha pelo menos uma categoria.'],
+    ['categorias ausentes', { categorias: undefined }, 'categorias', 'Escolha pelo menos uma categoria.'],
+    ['categoria desconhecida', { categorias: ['cliente', 'socio'] }, 'categorias', 'Categoria inválida. Use cliente, fornecedor ou funcionario.'],
     ['nascimento há mais de 130 anos', { data_nascimento: '1896-12-08' }, 'data_nascimento', 'A data de nascimento não pode ser de mais de 130 anos atrás.'],
   ];
 
@@ -57,7 +61,7 @@ export function testeValidacao() {
   const tudoErrado = validarPessoa({ nome: '', cpf: '', rg: '', nome_genitora: '' });
 
   afirmarIgual(
-    ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
+    ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento', 'categorias'],
     Object.keys(tudoErrado),
     'devolve um erro por campo, todos de uma vez',
   );

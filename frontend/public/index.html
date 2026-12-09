@@ -37,6 +37,8 @@
     <section data-tela="pessoas" aria-labelledby="titulo-listagem" hidden>
       <h1 id="titulo-listagem" class="titulo-tela">Pessoas</h1>
 
+      <div id="filtro-categorias" class="filtro" role="group" aria-label="Filtrar por categoria"></div>
+
       <div class="cartao">
         <div class="tabela-rolagem">
           <table>
@@ -46,6 +48,7 @@
                 <th scope="col">CPF</th>
                 <th scope="col">Nascimento</th>
                 <th scope="col">Idade</th>
+                <th scope="col">Categorias</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
@@ -145,6 +148,13 @@
               <p class="erro-campo" id="erro-data_nascimento" data-erro-de="data_nascimento" role="alert" hidden></p>
             </div>
           </div>
+        </fieldset>
+
+        <fieldset class="cartao bloco">
+          <legend>Categorias</legend>
+
+          <div id="categorias" class="opcoes" aria-describedby="erro-categorias"></div>
+          <p class="erro-campo" id="erro-categorias" data-erro-de="categorias" role="alert" hidden></p>
         </fieldset>
 
         <div class="acoes-formulario">

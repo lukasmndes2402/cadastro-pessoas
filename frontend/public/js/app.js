@@ -25,6 +25,9 @@ let navegacaoAtual = 0;
  */
 let manterMensagem = false;
 
+/** Categoria escolhida no filtro da lista ('' = todas). Vale enquanto a página estiver aberta. */
+let filtroCategoria = '';
+
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
     ui.mostrarErros(erro.fields);
@@ -89,17 +92,23 @@ async function carregarPessoas(aindaAtual = () => true) {
     aoRemover: excluirPessoa,
   };
 
+  const categoria = filtroCategoria;
+  const filtrada = categoria !== '';
+  // Trocar o filtro durante a carga também invalida a resposta antiga.
+  const valida = () => aindaAtual() && categoria === filtroCategoria;
+
+  ui.marcarFiltro(categoria);
   ui.exibirCarregando();
 
   try {
-    const pessoas = await pessoasApi.listar();
+    const pessoas = await pessoasApi.listar({ categoria });
 
-    if (aindaAtual()) {
-      ui.renderizarTabela(pessoas, acoes);
+    if (valida()) {
+      ui.renderizarTabela(pessoas, acoes, { filtrada });
     }
   } catch (erro) {
-    if (aindaAtual()) {
-      ui.renderizarTabela([], acoes);
+    if (valida()) {
+      ui.renderizarTabela([], acoes, { filtrada });
       tratarErro(erro, 'Não foi possível carregar os cadastros.');
     }
   }
@@ -186,6 +195,11 @@ function iniciar() {
   ui.aoSubmeter(salvar);
   ui.aoCancelar(() => irPara(ROTA_PESSOAS));
   ui.configurarEventosDeFormulario();
+  ui.configurarFiltro((categoria) => {
+    filtroCategoria = categoria;
+    ui.ocultarMensagem();
+    carregarPessoas();
+  });
   window.addEventListener('hashchange', navegar);
   navegar();
 }

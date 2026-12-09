@@ -1,3 +1,4 @@
+import { CATEGORIAS } from '../categorias.js';
 import { formatarCpf, somenteDigitos } from '../cpf.js';
 import { calcularIdade, hojeIso, textoDaIdade } from '../datas.js';
 
@@ -21,6 +22,33 @@ function campos() {
   };
 }
 
+function caixasDeCategoria() {
+  return [...document.querySelectorAll('#categorias input[type="checkbox"]')];
+}
+
+/** Monta as caixas de categoria uma vez, a partir da lista de categorias.js. */
+function montarCategorias() {
+  const grupo = elemento('#categorias');
+
+  grupo.replaceChildren(...CATEGORIAS.map((categoria) => {
+    const rotulo = document.createElement('label');
+    rotulo.className = 'opcao';
+
+    const caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.name = 'categorias';
+    caixa.value = categoria.valor;
+    caixa.addEventListener('change', () => limparErroCampo('categorias'));
+
+    const texto = document.createElement('span');
+    texto.textContent = categoria.rotulo;
+
+    rotulo.append(caixa, texto);
+
+    return rotulo;
+  }));
+}
+
 export function obterDadosFormulario() {
   const entradas = campos();
 
@@ -30,6 +58,7 @@ export function obterDadosFormulario() {
     rg: entradas.rg.value,
     nome_genitora: entradas.nome_genitora.value,
     data_nascimento: entradas.data_nascimento.value,
+    categorias: caixasDeCategoria().filter((caixa) => caixa.checked).map((caixa) => caixa.value),
   };
 }
 
@@ -58,6 +87,9 @@ export function iniciarEdicao(pessoa) {
   entradas.rg.value = pessoa.rg;
   entradas.nome_genitora.value = pessoa.nome_genitora;
   entradas.data_nascimento.value = pessoa.data_nascimento ?? '';
+  caixasDeCategoria().forEach((caixa) => {
+    caixa.checked = (pessoa.categorias ?? []).includes(caixa.value);
+  });
   atualizarIdade();
   limparErros();
 
@@ -131,6 +163,8 @@ export function aoCancelar(handler) {
 export function configurarEventosDeFormulario() {
   const entradas = campos();
 
+  montarCategorias();
+
   entradas.cpf.addEventListener('input', () => aplicarMascaraDeCpf(entradas.cpf));
   entradas.data_nascimento.addEventListener('input', atualizarIdade);
 
@@ -186,8 +220,8 @@ function limparErroCampo(campo) {
   const entrada = campos()[campo];
   const textoErro = document.querySelector(`[data-erro-de="${campo}"]`);
 
-  entrada.classList.remove('campo-invalido');
-  entrada.removeAttribute('aria-invalid');
+  entrada?.classList.remove('campo-invalido');
+  entrada?.removeAttribute('aria-invalid');
 
   if (textoErro) {
     textoErro.textContent = '';

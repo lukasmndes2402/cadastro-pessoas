@@ -1,3 +1,4 @@
+import { rotuloDaCategoria } from '../categorias.js';
 import { formatarCpf } from '../cpf.js';
 import { formatarData } from '../datas.js';
 
@@ -6,7 +7,7 @@ import { formatarData } from '../datas.js';
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 
-const TOTAL_COLUNAS = 5;
+const TOTAL_COLUNAS = 6;
 
 function elemento(seletor) {
   return document.querySelector(seletor);
@@ -28,7 +29,7 @@ export function exibirCarregando() {
   elemento('#contador').textContent = '';
 }
 
-export function renderizarTabela(pessoas, acoes) {
+export function renderizarTabela(pessoas, acoes, { filtrada = false } = {}) {
   const corpoTabela = elemento('#corpo-tabela');
   corpoTabela.replaceChildren();
 
@@ -36,10 +37,14 @@ export function renderizarTabela(pessoas, acoes) {
     corpoTabela.append(criarLinha(pessoa, acoes));
   });
 
-  elemento('#estado-vazio').hidden = pessoas.length > 0;
-  elemento('#contador').textContent = pessoas.length === 1
-    ? '1 pessoa cadastrada.'
-    : `${pessoas.length} pessoas cadastradas.`;
+  const vazio = elemento('#estado-vazio');
+  vazio.hidden = pessoas.length > 0;
+  vazio.textContent = filtrada
+    ? 'Nenhuma pessoa nesta categoria.'
+    : 'Nenhuma pessoa cadastrada ainda. Use “Nova pessoa” para começar.';
+
+  const sufixo = filtrada ? ' nesta categoria.' : pessoas.length === 1 ? ' cadastrada.' : ' cadastradas.';
+  elemento('#contador').textContent = `${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}${sufixo}`;
 }
 
 function criarLinha(pessoa, acoes) {
@@ -49,6 +54,7 @@ function criarLinha(pessoa, acoes) {
     criarCelula(formatarCpf(pessoa.cpf)),
     criarCelula(formatarData(pessoa.data_nascimento) || '–'),
     criarCelula(pessoa.idade === null || pessoa.idade === undefined ? '–' : String(pessoa.idade)),
+    criarCelulaCategorias(pessoa.categorias ?? []),
     criarCelulaAcoes(pessoa, acoes),
   );
 
@@ -58,6 +64,27 @@ function criarLinha(pessoa, acoes) {
 function criarCelula(texto) {
   const celula = document.createElement('td');
   celula.textContent = texto;
+
+  return celula;
+}
+
+function criarCelulaCategorias(categorias) {
+  const celula = document.createElement('td');
+  const grupo = document.createElement('div');
+  grupo.className = 'etiquetas';
+
+  categorias.forEach((categoria) => {
+    const etiqueta = document.createElement('span');
+    etiqueta.className = `etiqueta etiqueta--${categoria}`;
+    etiqueta.textContent = rotuloDaCategoria(categoria);
+    grupo.append(etiqueta);
+  });
+
+  if (categorias.length === 0) {
+    grupo.textContent = '–';
+  }
+
+  celula.append(grupo);
 
   return celula;
 }

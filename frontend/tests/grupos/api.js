@@ -33,6 +33,23 @@ export async function testeApi() {
   afirmarIgual([{ id: 1, nome: 'Maria' }], await lista.listar(), 'listar devolve o array de data');
   casos += 1;
 
+  const urls = [];
+  const filtrada = apiCom(async (url) => {
+    urls.push(url);
+
+    return resposta({ data: [] });
+  });
+  await filtrada.listar();
+  await filtrada.listar({ categoria: 'fornecedor' });
+  await filtrada.listar({ categoria: '' });
+  await filtrada.listar({ categoria: 'a b&c' });
+  afirmarIgual(
+    [`${BASE}/pessoas`, `${BASE}/pessoas?categoria=fornecedor`, `${BASE}/pessoas`, `${BASE}/pessoas?categoria=a%20b%26c`],
+    urls,
+    'listar manda o filtro de categoria na consulta, e só quando há filtro',
+  );
+  casos += 1;
+
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));
   afirmarIgual({ id: 7, nome: 'Ana' }, await detalhe.buscar(7), 'buscar devolve o objeto de data');
   casos += 1;

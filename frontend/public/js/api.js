@@ -82,7 +82,12 @@ export function criarPessoasApi({
   }
 
   return {
-    listar: async () => (await request('/pessoas')).data,
+    /** @param {{ categoria?: string }} filtro categoria vazia ou ausente = todas */
+    listar: async ({ categoria = '' } = {}) => {
+      const consulta = categoria === '' ? '' : `?categoria=${encodeURIComponent(categoria)}`;
+
+      return (await request(`/pessoas${consulta}`)).data;
+    },
 
     buscar: async (id) => (await request(`/pessoas/${id}`)).data,
 
