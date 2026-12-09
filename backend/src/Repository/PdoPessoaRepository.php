@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Domain\Cpf;
+use App\Domain\Endereco;
 use App\Domain\Pessoa;
 use PDO;
 use Throwable;
@@ -18,7 +19,9 @@ use Throwable;
  */
 final class PdoPessoaRepository implements PessoaRepository
 {
-    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, data_nascimento';
+    private const COLUNAS_DO_ENDERECO = ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'];
+
+    private const COLUMNS = 'id, nome, cpf, rg, nome_genitora, data_nascimento, cep, logradouro, numero, complemento, bairro, cidade, uf';
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -65,8 +68,10 @@ final class PdoPessoaRepository implements PessoaRepository
     {
         return $this->emTransacao(function () use ($pessoa): Pessoa {
             $statement = $this->pdo->prepare(
-                'INSERT INTO pessoas (nome, cpf, rg, nome_genitora, data_nascimento)
-                 VALUES (:nome, :cpf, :rg, :nome_genitora, :data_nascimento)',
+                'INSERT INTO pessoas
+                    (nome, cpf, rg, nome_genitora, data_nascimento, cep, logradouro, numero, complemento, bairro, cidade, uf)
+                 VALUES
+                    (:nome, :cpf, :rg, :nome_genitora, :data_nascimento, :cep, :logradouro, :numero, :complemento, :bairro, :cidade, :uf)',
             );
             $statement->execute($this->toParameters($pessoa));
 
@@ -87,6 +92,13 @@ final class PdoPessoaRepository implements PessoaRepository
                         rg = :rg,
                         nome_genitora = :nome_genitora,
                         data_nascimento = :data_nascimento,
+                        cep = :cep,
+                        logradouro = :logradouro,
+                        numero = :numero,
+                        complemento = :complemento,
+                        bairro = :bairro,
+                        cidade = :cidade,
+                        uf = :uf,
                         atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
                   WHERE id = :id',
             );
@@ -164,7 +176,24 @@ final class PdoPessoaRepository implements PessoaRepository
             'rg' => $pessoa->rg(),
             'nome_genitora' => $pessoa->nomeGenitora(),
             'data_nascimento' => $pessoa->dataNascimento(),
-        ];
+        ] + ($pessoa->endereco()?->paraArray() ?? array_fill_keys(self::COLUNAS_DO_ENDERECO, null));
+    }
+
+    /**
+     * Sem CEP gravado não há endereço: as sete colunas andam juntas.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function enderecoDe(array $row): ?Endereco
+    {
+        if ($row['cep'] === null) {
+            return null;
+        }
+
+        return Endereco::deArray(array_map(
+            static fn (mixed $valor): string => (string) $valor,
+            array_intersect_key($row, array_flip(self::COLUNAS_DO_ENDERECO)),
+        ));
     }
 
     /**
@@ -183,7 +212,7 @@ final class PdoPessoaRepository implements PessoaRepository
         $categorias = $this->categoriasDe(array_map(static fn (array $row): int => (int) $row['id'], $rows));
 
         return array_map(
-            static fn (array $row): Pessoa => new Pessoa(
+            fn (array $row): Pessoa => new Pessoa(
                 (int) $row['id'],
                 (string) $row['nome'],
                 new Cpf((string) $row['cpf']),
@@ -191,6 +220,7 @@ final class PdoPessoaRepository implements PessoaRepository
                 (string) $row['nome_genitora'],
                 $row['data_nascimento'] === null ? null : (string) $row['data_nascimento'],
                 $categorias[(int) $row['id']] ?? [],
+                $this->enderecoDe($row),
             ),
             $rows,
         );

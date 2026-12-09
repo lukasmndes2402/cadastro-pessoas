@@ -156,6 +156,59 @@ function testeRemover(): int
     return 3;
 }
 
+function testeEnderecoPelaApi(): int
+{
+    $endereco = [
+        'cep' => '01001-000',
+        'logradouro' => 'Praça da Sé',
+        'numero' => '100',
+        'complemento' => '',
+        'bairro' => 'Sé',
+        'cidade' => 'São Paulo',
+        'uf' => 'sp',
+    ];
+
+    $resposta = api('POST', '/pessoas', pessoa(['endereco' => $endereco]));
+    $criada = corpo($resposta)['data'] ?? [];
+    $id = (int) ($criada['id'] ?? 0);
+
+    afirmarIgual(201, $resposta['status'], 'criar com endereço responde 201');
+    afirmarIgual(
+        array_merge($endereco, ['cep' => '01001000', 'uf' => 'SP']),
+        $criada['endereco'] ?? null,
+        'devolve o endereço com CEP só em dígitos e UF em maiúsculas',
+    );
+    afirmarIgual(
+        'São Paulo',
+        corpo(api('GET', '/pessoas/' . $id))['data']['endereco']['cidade'] ?? '',
+        'e o endereço fica gravado',
+    );
+
+    $semEndereco = cadastrar(pessoa());
+    afirmar(
+        'quem não informa endereço sai com endereco null',
+        array_key_exists('endereco', corpo(api('GET', '/pessoas/' . $semEndereco))['data'] ?? [])
+            && corpo(api('GET', '/pessoas/' . $semEndereco))['data']['endereco'] === null,
+    );
+
+    $pelaMetade = api('POST', '/pessoas', pessoa(['endereco' => ['cep' => '01001-000', 'cidade' => 'São Paulo']]));
+    afirmarIgual(422, $pelaMetade['status'], 'endereço pela metade responde 422');
+    afirmarIgual(
+        ['endereco.logradouro', 'endereco.numero', 'endereco.bairro', 'endereco.uf'],
+        array_keys(corpo($pelaMetade)['error']['fields'] ?? []),
+        'apontando cada campo que falta',
+    );
+
+    $limpo = api('PUT', '/pessoas/' . $id, pessoa(['cpf' => $criada['cpf'] ?? '', 'endereco' => null]));
+    afirmarIgual(200, $limpo['status'], 'atualizar sem endereço responde 200');
+    afirmar('e apaga o endereço', (corpo($limpo)['data'] ?? ['endereco' => 'x'])['endereco'] === null);
+
+    apagar($id);
+    apagar($semEndereco);
+
+    return 8;
+}
+
 function testeFiltroPorCategoria(): int
 {
     $fornecedor = cadastrar(pessoa(['categorias' => ['funcionario', 'fornecedor']]));

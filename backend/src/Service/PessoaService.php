@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Domain\Categoria;
 use App\Domain\Cpf;
+use App\Domain\Endereco;
 use App\Domain\Pessoa;
 use App\Domain\PessoaValidator;
 use App\Domain\PessoaValidatorInterface;
@@ -134,6 +135,7 @@ final class PessoaService
             $dados['nome_genitora'],
             $dados['data_nascimento'],
             $dados['categorias'],
+            $dados['endereco'] === null ? null : Endereco::deArray($dados['endereco']),
         );
     }
 }

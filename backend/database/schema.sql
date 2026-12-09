@@ -10,6 +10,13 @@ CREATE TABLE IF NOT EXISTS pessoas (
     rg             TEXT NOT NULL,
     nome_genitora  TEXT NOT NULL,
     data_nascimento TEXT,
+    cep            TEXT,
+    logradouro     TEXT,
+    numero         TEXT,
+    complemento    TEXT,
+    bairro         TEXT,
+    cidade         TEXT,
+    uf             TEXT,
     criado_em      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     atualizado_em  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );

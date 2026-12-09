@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Cpf;
+use App\Domain\Endereco;
 use App\Domain\Pessoa;
 use App\Repository\PessoaRepository;
 
@@ -154,6 +155,31 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         [$repositorio->todos('cliente'), $nomes($repositorio->todos('fornecedor'))],
         "[$onde] atualizar troca as categorias: a antiga some do filtro",
     );
+    $casos++;
+
+    $se = new Endereco('01001000', 'Praça da Sé', '100', 'lado ímpar', 'Sé', 'São Paulo', 'SP');
+    $dora = $repositorio->criar(
+        new Pessoa(null, 'Dora Reis', new Cpf('71428793860'), 'SP-9', 'Lea Reis', '1979-11-30', ['cliente'], $se),
+    );
+    afirmarIgual(
+        $se->paraArray(),
+        $repositorio->buscar((int) $dora->id())?->endereco()?->paraArray(),
+        "[$onde] o endereço vai e volta inteiro",
+    );
+    $casos++;
+    afirmarIgual(null, $repositorio->buscar((int) $carla->id())?->endereco(), "[$onde] quem não tem endereço devolve null");
+    $casos++;
+    afirmarIgual(
+        'São Paulo',
+        $repositorio->todos('cliente')[0]->endereco()?->cidade(),
+        "[$onde] a lista também traz o endereço",
+    );
+    $casos++;
+
+    $repositorio->atualizar(
+        new Pessoa((int) $dora->id(), 'Dora Reis', new Cpf('71428793860'), 'SP-9', 'Lea Reis', '1979-11-30', ['cliente'], null),
+    );
+    afirmarIgual(null, $repositorio->buscar((int) $dora->id())?->endereco(), "[$onde] atualizar sem endereço apaga o que havia");
     $casos++;
 
     $erro = capturar(static fn (): Pessoa => $repositorio->criar(

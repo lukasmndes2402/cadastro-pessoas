@@ -25,6 +25,7 @@ final class Pessoa
         private readonly string $nomeGenitora,
         private readonly ?string $dataNascimento = null,
         array $categorias = [],
+        private readonly ?Endereco $endereco = null,
     ) {
         $this->categorias = Categoria::normalizar($categorias);
     }
@@ -68,6 +69,11 @@ final class Pessoa
         return $this->categorias;
     }
 
+    public function endereco(): ?Endereco
+    {
+        return $this->endereco;
+    }
+
     /**
      * Idade em anos completos no dia informado. Não é guardada: muda sozinha
      * a cada aniversário. Quem nasceu em 29/02 vira em 1º/03 nos anos comuns.
@@ -89,6 +95,6 @@ final class Pessoa
      */
     public function comId(int $id): self
     {
-        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->dataNascimento, $this->categorias);
+        return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora, $this->dataNascimento, $this->categorias, $this->endereco);
     }
 }

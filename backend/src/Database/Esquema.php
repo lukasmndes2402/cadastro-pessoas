@@ -21,6 +21,13 @@ final class Esquema
     /** Colunas acrescentadas a `pessoas` depois da primeira versão. */
     private const COLUNAS_NOVAS_DE_PESSOAS = [
         'data_nascimento' => 'TEXT',
+        'cep' => 'TEXT',
+        'logradouro' => 'TEXT',
+        'numero' => 'TEXT',
+        'complemento' => 'TEXT',
+        'bairro' => 'TEXT',
+        'cidade' => 'TEXT',
+        'uf' => 'TEXT',
     ];
 
     public static function aplicar(PDO $pdo): void
