@@ -1,8 +1,10 @@
 import { CATEGORIAS } from '../categorias.js';
 import { aplicarEndereco, formatarCep } from '../cep.js';
-import { formatarCpf, somenteDigitos } from '../cpf.js';
+import { formatarCpf } from '../cpf.js';
 import { calcularIdade, hojeIso, textoDaIdade } from '../datas.js';
+import { aplicarMascara } from '../mascara.js';
 import { UFS } from '../ufs.js';
+import { definirContatos, obterContatos } from './contatos.js';
 
 /**
  * Formulário de cadastro/edição: leitura dos campos, erros por campo
@@ -100,6 +102,7 @@ export function obterDadosFormulario() {
     data_nascimento: entradas.data_nascimento.value,
     categorias: caixasDeCategoria().filter((caixa) => caixa.checked).map((caixa) => caixa.value),
     endereco: obterEndereco(),
+    contatos: obterContatos(),
   };
 }
 
@@ -112,6 +115,7 @@ export function obterIdEmEdicao() {
 export function limparFormulario() {
   elemento('#form-pessoa').reset();
   elemento('#pessoa-id').value = '';
+  definirContatos([]);
   limparErros();
   campos().data_nascimento.max = hojeIso();
   atualizarIdade();
@@ -139,6 +143,7 @@ export function iniciarEdicao(pessoa) {
     entradas[`endereco.${campo}`].value = campo === 'cep' ? formatarCep(valor) : valor;
   });
 
+  definirContatos(pessoa.contatos);
   atualizarIdade();
   definirSituacaoDoCep('');
   limparErros();
@@ -194,7 +199,8 @@ export function mostrarErros(erros) {
   let primeiroCampo = null;
 
   Object.entries(erros).forEach(([campo, mensagem]) => {
-    const entrada = entradas[campo];
+    // Campos fixos pela tabela de campos(); linhas de contato pelo data-campo.
+    const entrada = entradas[campo] ?? document.querySelector(`[data-campo="${campo}"]`);
     const textoErro = document.querySelector(`[data-erro-de="${campo}"]`);
 
     if (textoErro) {
@@ -213,7 +219,7 @@ export function mostrarErros(erros) {
 }
 
 export function limparErros() {
-  Object.values(campos()).forEach((entrada) => {
+  document.querySelectorAll('#form-pessoa .campo-invalido').forEach((entrada) => {
     entrada.classList.remove('campo-invalido');
     entrada.removeAttribute('aria-invalid');
   });
@@ -266,52 +272,9 @@ export function configurarEventosDeFormulario({ aoDigitarCep = () => {} } = {}) 
   });
 }
 
-/**
- * Aplica uma máscara preservando a posição do cursor.
- *
- * Sem isso, reescrever o value joga o cursor para o fim a cada tecla, e
- * corrigir um dígito no meio do número fica impossível. A posição é
- * recalculada contando quantos dígitos existiam antes do cursor — pontuação
- * não conta, porque a máscara muda a quantidade de pontos mesmo com os
- * mesmos dígitos.
- */
-export function aplicarMascara(entrada, formatar) {
-  const posicaoAnterior = entrada.selectionStart ?? entrada.value.length;
-  const digitosAntesDoCursor = somenteDigitos(entrada.value.slice(0, posicaoAnterior)).length;
-  const formatado = formatar(entrada.value);
-
-  if (formatado === entrada.value) {
-    return;
-  }
-
-  entrada.value = formatado;
-
-  const novaPosicao = posicaoAposDigitos(formatado, digitosAntesDoCursor);
-  entrada.setSelectionRange(novaPosicao, novaPosicao);
-}
-
+/** Mantida aqui porque o teste da máscara importa deste módulo. */
 export function aplicarMascaraDeCpf(entrada) {
   aplicarMascara(entrada, formatarCpf);
-}
-
-function posicaoAposDigitos(texto, quantidade) {
-  if (quantidade === 0) {
-    return 0;
-  }
-
-  let contados = 0;
-
-  for (let indice = 0; indice < texto.length; indice += 1) {
-    if (/\d/.test(texto[indice])) {
-      contados += 1;
-
-      if (contados === quantidade) {
-        return indice + 1;
-      }
-    }
-  }
-
-  return texto.length;
 }
 
 function limparErroCampo(campo) {

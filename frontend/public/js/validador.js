@@ -163,6 +163,84 @@ function validarEndereco(endereco) {
   return erros;
 }
 
+const CONTATOS_POR_TIPO = 5;
+const EMAIL_MAXIMO = 254;
+const PADRAO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validarValorDoContato(tipo, valor) {
+  if (tipo === 'telefone') {
+    if (valor === '') {
+      return 'O telefone é obrigatório.';
+    }
+
+    return valor.length === 10 || valor.length === 11 ? null : 'O telefone deve ter 10 ou 11 dígitos, com DDD.';
+  }
+
+  if (valor === '') {
+    return 'O e-mail é obrigatório.';
+  }
+
+  if (valor.length > EMAIL_MAXIMO) {
+    return `O e-mail deve ter no máximo ${EMAIL_MAXIMO} caracteres.`;
+  }
+
+  return PADRAO_EMAIL.test(valor) ? null : 'O e-mail informado é inválido.';
+}
+
+/**
+ * Vários telefones e e-mails; para cada tipo presente, um principal.
+ * Devolve { 'contatos.N.valor': mensagem, contatos: mensagem }, como a API.
+ */
+function validarContatos(contatos) {
+  const erros = {};
+  const vistos = new Set();
+  const total = { telefone: 0, email: 0 };
+  const principais = { telefone: 0, email: 0 };
+
+  (Array.isArray(contatos) ? contatos : []).forEach((contato, indice) => {
+    const { tipo } = contato;
+
+    if (tipo !== 'telefone' && tipo !== 'email') {
+      erros[`contatos.${indice}.tipo`] = 'Tipo de contato inválido. Use telefone ou email.';
+      return;
+    }
+
+    const valor = tipo === 'telefone'
+      ? somenteDigitos(contato.valor)
+      : String(contato.valor ?? '').trim().toLowerCase();
+    const chave = `${tipo}:${valor}`;
+    const erro = validarValorDoContato(tipo, valor) ?? (vistos.has(chave) ? 'Este contato está repetido.' : null);
+
+    vistos.add(chave);
+    total[tipo] += 1;
+    principais[tipo] += contato.principal === true ? 1 : 0;
+
+    if (erro !== null) {
+      erros[`contatos.${indice}.valor`] = erro;
+    }
+  });
+
+  if (Math.max(total.telefone, total.email) > CONTATOS_POR_TIPO) {
+    erros.contatos = `Informe no máximo ${CONTATOS_POR_TIPO} telefones e ${CONTATOS_POR_TIPO} e-mails.`;
+
+    return erros;
+  }
+
+  for (const [tipo, rotulo] of [['telefone', 'telefone'], ['email', 'e-mail']]) {
+    if (total[tipo] > 0 && principais[tipo] === 0) {
+      erros.contatos = `Marque um ${rotulo} como principal.`;
+      break;
+    }
+
+    if (principais[tipo] > 1) {
+      erros.contatos = `Marque só um ${rotulo} como principal.`;
+      break;
+    }
+  }
+
+  return erros;
+}
+
 /**
  * Valida o formulário no navegador.
  * Devolve um objeto { campo: mensagem } — o mesmo formato usado pela API.
@@ -186,5 +264,5 @@ export function validarPessoa(dados, { hoje = hojeIso() } = {}) {
     }
   });
 
-  return { ...erros, ...validarEndereco(dados.endereco) };
+  return { ...erros, ...validarEndereco(dados.endereco), ...validarContatos(dados.contatos) };
 }

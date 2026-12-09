@@ -1,4 +1,5 @@
 import { rotuloDaCategoria } from '../categorias.js';
+import { contatoPrincipal, textoDoContato } from '../contatos.js';
 import { formatarCpf } from '../cpf.js';
 
 /**
@@ -6,7 +7,7 @@ import { formatarCpf } from '../cpf.js';
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 
-const TOTAL_COLUNAS = 6;
+const TOTAL_COLUNAS = 7;
 
 function elemento(seletor) {
   return document.querySelector(seletor);
@@ -54,6 +55,9 @@ function criarLinha(pessoa, acoes) {
     criarCelula(pessoa.idade === null || pessoa.idade === undefined ? '–' : String(pessoa.idade)),
     criarCelula(pessoa.endereco ? `${pessoa.endereco.cidade}/${pessoa.endereco.uf}` : '–'),
     criarCelulaCategorias(pessoa.categorias ?? []),
+    criarCelula(textoDoContato(
+      contatoPrincipal(pessoa.contatos, 'telefone') ?? contatoPrincipal(pessoa.contatos, 'email'),
+    ) || '–'),
     criarCelulaAcoes(pessoa, acoes),
   );
 

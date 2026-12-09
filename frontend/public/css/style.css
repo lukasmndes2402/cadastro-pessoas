@@ -321,6 +321,77 @@ body {
   color: #0f5c47;
 }
 
+.contatos {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.cartao .subtitulo {
+  margin: 0 0 0.6rem;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contatos-lista {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.contato {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  width: 100%;
+}
+
+.contato .erro-campo {
+  grid-column: 2 / -1;
+}
+
+.contato-valor {
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--cor-borda);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.contato-valor:focus {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(26, 95, 180, 0.18);
+}
+
+.contato-valor.campo-invalido {
+  border-color: var(--cor-perigo);
+}
+
+.contato-principal {
+  font-size: 0.85rem;
+}
+
+.contatos-vazio {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.botao-adicionar {
+  padding: 0.4rem 0.9rem;
+  color: var(--cor-primaria);
+  font-size: 0.9rem;
+}
+
+.contatos + .erro-campo {
+  margin-top: 0.75rem;
+}
+
 .acoes-formulario {
   display: flex;
   flex-wrap: wrap;

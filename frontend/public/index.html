@@ -49,6 +49,7 @@
                 <th scope="col">Idade</th>
                 <th scope="col">Cidade/UF</th>
                 <th scope="col">Categorias</th>
+                <th scope="col">Contato principal</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
@@ -214,6 +215,23 @@
             </div>
           </div>
           <p class="erro-campo" data-erro-de="endereco" role="alert" hidden></p>
+        </fieldset>
+
+        <fieldset class="cartao bloco">
+          <legend>Contatos <span class="opcional">(opcional)</span></legend>
+
+          <div class="contatos">
+            <div>
+              <h2 class="subtitulo">Telefones</h2>
+              <div id="contatos-telefone" class="contatos-lista"></div>
+            </div>
+
+            <div>
+              <h2 class="subtitulo">E-mails</h2>
+              <div id="contatos-email" class="contatos-lista"></div>
+            </div>
+          </div>
+          <p class="erro-campo" data-erro-de="contatos" role="alert" hidden></p>
         </fieldset>
 
         <div class="acoes-formulario">

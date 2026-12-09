@@ -101,6 +101,30 @@ export function testeValidacao() {
   );
   casos += 1;
 
+  const tel = (valor, principal = false) => ({ tipo: 'telefone', valor, principal });
+  const email = (valor, principal = false) => ({ tipo: 'email', valor, principal });
+  const comContatos = (contatos) => validarPessoa(dadosValidos({ contatos }), HOJE);
+
+  afirmarIgual({}, comContatos([]), 'sem contatos é válido');
+  casos += 1;
+  afirmarIgual({}, comContatos([tel('11988887777', true), tel('1138887777'), email('ana@exemplo.com', true)]), 'vários contatos com um principal de cada tipo');
+  casos += 1;
+
+  [
+    ['telefone curto', [tel('988887777', true)], { 'contatos.0.valor': 'O telefone deve ter 10 ou 11 dígitos, com DDD.' }],
+    ['e-mail sem arroba', [email('ana.exemplo.com', true)], { 'contatos.0.valor': 'O e-mail informado é inválido.' }],
+    ['e-mail sem ponto no domínio', [email('ana@exemplo', true)], { 'contatos.0.valor': 'O e-mail informado é inválido.' }],
+    ['erro na segunda linha', [tel('11988887777', true), tel('123')], { 'contatos.1.valor': 'O telefone deve ter 10 ou 11 dígitos, com DDD.' }],
+    ['telefone repetido', [tel('11988887777', true), tel('(11) 98888-7777')], { 'contatos.1.valor': 'Este contato está repetido.' }],
+    ['e-mail repetido com maiúsculas', [email('ana@exemplo.com', true), email('ANA@exemplo.com')], { 'contatos.1.valor': 'Este contato está repetido.' }],
+    ['nenhum telefone principal', [tel('11988887777'), tel('1138887777')], { contatos: 'Marque um telefone como principal.' }],
+    ['dois e-mails principais', [email('ana@exemplo.com', true), email('bia@exemplo.com', true)], { contatos: 'Marque só um e-mail como principal.' }],
+    ['seis telefones', Array.from({ length: 6 }, (_, n) => tel(`1198888000${n}`, n === 0)), { contatos: 'Informe no máximo 5 telefones e 5 e-mails.' }],
+  ].forEach(([descricao, contatos, esperado]) => {
+    afirmarIgual(esperado, comContatos(contatos), `recusa contatos: ${descricao}`);
+    casos += 1;
+  });
+
   const tudoErrado = validarPessoa({ nome: '', cpf: '', rg: '', nome_genitora: '' });
 
   afirmarIgual(
