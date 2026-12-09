@@ -7,6 +7,7 @@ function dadosValidos(troca = {}) {
     cpf: '111.444.777-35',
     rg: 'MG-1234',
     nome_genitora: 'Ana Lima',
+    data_nascimento: '1990-05-12',
     ...troca,
   };
 }
@@ -26,6 +27,8 @@ export function testeValidacao() {
   })), 'colapsa espaços repetidos nos nomes');
   casos += 1;
 
+  const HOJE = { hoje: '2026-12-09' };
+
   const recusas = [
     ['nome vazio', { nome: '' }, 'nome', 'O nome é obrigatório.'],
     ['nome curto', { nome: 'Jo' }, 'nome', 'O nome deve ter no mínimo 3 caracteres.'],
@@ -39,21 +42,31 @@ export function testeValidacao() {
     ['rg com símbolo', { rg: 'MG@1234' }, 'rg', 'O RG contém caracteres inválidos.'],
     ['genitora vazia', { nome_genitora: '' }, 'nome_genitora', 'O nome da genitora é obrigatório.'],
     ['genitora curta', { nome_genitora: 'Al' }, 'nome_genitora', 'O nome da genitora deve ter no mínimo 3 caracteres.'],
+    ['nascimento vazio', { data_nascimento: '' }, 'data_nascimento', 'A data de nascimento é obrigatória.'],
+    ['nascimento no formato brasileiro', { data_nascimento: '12/05/1990' }, 'data_nascimento', 'A data de nascimento deve estar no formato AAAA-MM-DD.'],
+    ['nascimento em 30 de fevereiro', { data_nascimento: '2023-02-30' }, 'data_nascimento', 'A data de nascimento não existe no calendário.'],
+    ['nascimento amanhã', { data_nascimento: '2026-12-10' }, 'data_nascimento', 'A data de nascimento não pode estar no futuro.'],
+    ['nascimento há mais de 130 anos', { data_nascimento: '1896-12-08' }, 'data_nascimento', 'A data de nascimento não pode ser de mais de 130 anos atrás.'],
   ];
 
   recusas.forEach(([descricao, troca, campo, mensagem]) => {
-    afirmarIgual({ [campo]: mensagem }, validarPessoa(dadosValidos(troca)), `recusa ${descricao}`);
+    afirmarIgual({ [campo]: mensagem }, validarPessoa(dadosValidos(troca), HOJE), `recusa ${descricao}`);
     casos += 1;
   });
 
   const tudoErrado = validarPessoa({ nome: '', cpf: '', rg: '', nome_genitora: '' });
 
   afirmarIgual(
-    ['nome', 'cpf', 'rg', 'nome_genitora'],
+    ['nome', 'cpf', 'rg', 'nome_genitora', 'data_nascimento'],
     Object.keys(tudoErrado),
-    'devolve um erro por campo, todos os quatro',
+    'devolve um erro por campo, todos de uma vez',
   );
   casos += 1;
+
+  ['2026-12-09', '1896-12-09', '2000-02-29'].forEach((data) => {
+    afirmarIgual({}, validarPessoa(dadosValidos({ data_nascimento: data }), HOJE), `aceita nascimento em ${data}`);
+    casos += 1;
+  });
 
   return casos;
 }

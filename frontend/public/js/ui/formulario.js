@@ -1,4 +1,5 @@
 import { formatarCpf, somenteDigitos } from '../cpf.js';
+import { calcularIdade, hojeIso, textoDaIdade } from '../datas.js';
 
 /**
  * Formulário de cadastro/edição: leitura dos campos, erros por campo
@@ -16,6 +17,7 @@ function campos() {
     cpf: elemento('#cpf'),
     rg: elemento('#rg'),
     nome_genitora: elemento('#nome_genitora'),
+    data_nascimento: elemento('#data_nascimento'),
   };
 }
 
@@ -27,6 +29,7 @@ export function obterDadosFormulario() {
     cpf: entradas.cpf.value,
     rg: entradas.rg.value,
     nome_genitora: entradas.nome_genitora.value,
+    data_nascimento: entradas.data_nascimento.value,
   };
 }
 
@@ -40,6 +43,8 @@ export function limparFormulario() {
   elemento('#form-pessoa').reset();
   elemento('#pessoa-id').value = '';
   limparErros();
+  campos().data_nascimento.max = hojeIso();
+  atualizarIdade();
   elemento('#titulo-formulario').textContent = 'Nova pessoa';
   elemento('#botao-salvar').textContent = 'Cadastrar';
 }
@@ -52,11 +57,20 @@ export function iniciarEdicao(pessoa) {
   entradas.cpf.value = formatarCpf(pessoa.cpf);
   entradas.rg.value = pessoa.rg;
   entradas.nome_genitora.value = pessoa.nome_genitora;
+  entradas.data_nascimento.value = pessoa.data_nascimento ?? '';
+  atualizarIdade();
   limparErros();
 
   elemento('#titulo-formulario').textContent = `Editar pessoa #${pessoa.id}`;
   elemento('#botao-salvar').textContent = 'Salvar alterações';
   entradas.nome.focus({ preventScroll: true });
+}
+
+/** Mostra a idade ao lado do rótulo enquanto a data é digitada. */
+function atualizarIdade() {
+  const idade = calcularIdade(elemento('#data_nascimento').value);
+
+  elemento('#idade-calculada').textContent = idade === null ? '' : `(${textoDaIdade(idade)})`;
 }
 
 export function mostrarErros(erros) {
@@ -118,6 +132,7 @@ export function configurarEventosDeFormulario() {
   const entradas = campos();
 
   entradas.cpf.addEventListener('input', () => aplicarMascaraDeCpf(entradas.cpf));
+  entradas.data_nascimento.addEventListener('input', atualizarIdade);
 
   Object.entries(entradas).forEach(([nome, entrada]) => {
     entrada.addEventListener('input', () => limparErroCampo(nome));

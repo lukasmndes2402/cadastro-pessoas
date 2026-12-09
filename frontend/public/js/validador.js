@@ -1,9 +1,11 @@
 import { cpfValido, somenteDigitos } from './cpf.js';
+import { hojeIso, partesDaData } from './datas.js';
 
 const NOME_MINIMO = 3;
 const NOME_MAXIMO = 120;
 const RG_MINIMO = 4;
 const RG_MAXIMO = 20;
+const IDADE_MAXIMA = 130;
 const PADRAO_NOME = /^[\p{L}][\p{L} '.-]*$/u;
 const PADRAO_RG = /^[A-Za-z0-9./\- ]+$/;
 
@@ -65,17 +67,49 @@ function validarRg(valor) {
   return null;
 }
 
+function validarNascimento(valor, hoje) {
+  if (valor === '') {
+    return 'A data de nascimento é obrigatória.';
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    return 'A data de nascimento deve estar no formato AAAA-MM-DD.';
+  }
+
+  const partes = partesDaData(valor);
+
+  if (partes === null) {
+    return 'A data de nascimento não existe no calendário.';
+  }
+
+  // Datas em AAAA-MM-DD comparam certo como texto.
+  if (valor > hoje) {
+    return 'A data de nascimento não pode estar no futuro.';
+  }
+
+  const limite = `${String(Number(hoje.slice(0, 4)) - IDADE_MAXIMA).padStart(4, '0')}${hoje.slice(4)}`;
+
+  if (valor < limite) {
+    return `A data de nascimento não pode ser de mais de ${IDADE_MAXIMA} anos atrás.`;
+  }
+
+  return null;
+}
+
 /**
  * Valida o formulário no navegador.
  * Devolve um objeto { campo: mensagem } — o mesmo formato usado pela API.
+ *
+ * `hoje` (AAAA-MM-DD) entra por parâmetro para os testes fixarem o dia.
  */
-export function validarPessoa(dados) {
+export function validarPessoa(dados, { hoje = hojeIso() } = {}) {
   const erros = {};
   const validacoes = {
     nome: validarNome(normalizar(dados.nome), 'nome'),
     cpf: validarCpf(dados.cpf),
     rg: validarRg(String(dados.rg ?? '').trim()),
     nome_genitora: validarNome(normalizar(dados.nome_genitora), 'nome da genitora'),
+    data_nascimento: validarNascimento(String(dados.data_nascimento ?? '').trim(), hoje),
   };
 
   Object.entries(validacoes).forEach(([campo, mensagem]) => {

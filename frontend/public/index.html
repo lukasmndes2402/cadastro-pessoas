@@ -44,8 +44,8 @@
               <tr>
                 <th scope="col">Nome</th>
                 <th scope="col">CPF</th>
-                <th scope="col">RG</th>
-                <th scope="col">Nome da genitora</th>
+                <th scope="col">Nascimento</th>
+                <th scope="col">Idade</th>
                 <th scope="col">Ações</th>
               </tr>
             </thead>
@@ -127,6 +127,22 @@
                 required
               >
               <p class="erro-campo" id="erro-nome_genitora" data-erro-de="nome_genitora" role="alert" hidden></p>
+            </div>
+
+            <div class="campo">
+              <label for="data_nascimento">
+                Data de nascimento
+                <span class="idade-calculada" id="idade-calculada" aria-live="polite"></span>
+              </label>
+              <input
+                type="date"
+                id="data_nascimento"
+                name="data_nascimento"
+                autocomplete="bday"
+                aria-describedby="erro-data_nascimento"
+                required
+              >
+              <p class="erro-campo" id="erro-data_nascimento" data-erro-de="data_nascimento" role="alert" hidden></p>
             </div>
           </div>
         </fieldset>

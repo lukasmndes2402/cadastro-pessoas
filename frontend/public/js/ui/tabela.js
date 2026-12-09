@@ -1,4 +1,5 @@
 import { formatarCpf } from '../cpf.js';
+import { formatarData } from '../datas.js';
 
 /**
  * Tabela de cadastros: estado de carregamento e renderização das linhas.
@@ -46,8 +47,8 @@ function criarLinha(pessoa, acoes) {
   linha.append(
     criarCelula(pessoa.nome),
     criarCelula(formatarCpf(pessoa.cpf)),
-    criarCelula(pessoa.rg),
-    criarCelula(pessoa.nome_genitora),
+    criarCelula(formatarData(pessoa.data_nascimento) || '–'),
+    criarCelula(pessoa.idade === null || pessoa.idade === undefined ? '–' : String(pessoa.idade)),
     criarCelulaAcoes(pessoa, acoes),
   );
 

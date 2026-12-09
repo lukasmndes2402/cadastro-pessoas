@@ -181,6 +181,12 @@ body {
   font-weight: 600;
 }
 
+.idade-calculada {
+  margin-left: 0.35rem;
+  color: var(--cor-primaria);
+  font-weight: 500;
+}
+
 .campo input {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--cor-borda);
