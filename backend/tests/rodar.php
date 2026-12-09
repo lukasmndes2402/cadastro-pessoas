@@ -34,6 +34,7 @@ $testes = [
     'endereço' => 'testeEnderecoPelaApi',
     'contatos' => 'testeContatosPelaApi',
     'filtro por categoria' => 'testeFiltroPorCategoria',
+    'painel' => 'testePainelPelaApi',
     'rota inexistente' => 'testeRotaInexistente',
     'método não permitido' => 'testeMetodoNaoPermitido',
     'json inválido' => 'testeJsonInvalido',

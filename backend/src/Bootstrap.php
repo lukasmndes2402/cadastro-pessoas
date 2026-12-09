@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App;
 
 use App\Config\Config;
+use App\Controller\PainelController;
 use App\Controller\PessoaController;
 use App\Database\Connection;
 use App\Domain\PessoaValidator;
@@ -16,6 +17,8 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 use App\Repository\PdoPessoaRepository;
+use App\Repository\PessoaRepository;
+use App\Service\PainelService;
 use App\Service\PessoaService;
 use Throwable;
 
@@ -52,11 +55,12 @@ final class Bootstrap
     {
         $router = new Router();
 
-        // A fábrica adia a criação do controller (e da conexão PDO) até que
-        // uma rota de /pessoas seja realmente despachada.
+        // As fábricas adiam a criação do controller (e da conexão PDO) até que
+        // uma rota que precisa do banco seja realmente despachada.
         Routes::register(
             $router,
             fn (): PessoaController => new PessoaController($this->pessoaService(), $this->relogio),
+            fn (): PainelController => new PainelController($this->painelService()),
         );
 
         return $router;
@@ -64,8 +68,20 @@ final class Bootstrap
 
     private function pessoaService(): PessoaService
     {
-        $pdo = Connection::create(Config::dbPath());
+        return new PessoaService($this->repositorio(), new PessoaValidator($this->relogio));
+    }
 
-        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator($this->relogio));
+    private function painelService(): PainelService
+    {
+        return new PainelService($this->repositorio(), $this->relogio);
+    }
+
+    /**
+     * Único lugar que escolhe a implementação de PessoaRepository.
+     * Trocar de banco = trocar esta linha.
+     */
+    private function repositorio(): PessoaRepository
+    {
+        return new PdoPessoaRepository(Connection::create(Config::dbPath()));
     }
 }

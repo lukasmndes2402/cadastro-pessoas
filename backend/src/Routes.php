@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Controller\PainelController;
 use App\Controller\PessoaController;
 use App\Http\Request;
 use App\Http\Response;
@@ -14,18 +15,21 @@ use App\Http\Router;
  * Separada do Bootstrap para que um novo endpoint não exija
  * editar a composição de dependências.
  *
- * O controller entra como fábrica (callable): só é construído quando uma rota
- * de /pessoas casa. /health e caminhos inexistentes não abrem conexão com o
+ * Cada controller entra como fábrica (callable): só é construído quando uma
+ * rota dele casa. /health e caminhos inexistentes não abrem conexão com o
  * banco.
  */
 final class Routes
 {
     /**
      * @param callable(): PessoaController $controller
+     * @param callable(): PainelController $painel
      */
-    public static function register(Router $router, callable $controller): void
+    public static function register(Router $router, callable $controller, callable $painel): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
+
+        $router->get('/painel', static fn (): Response => $painel()->show());
 
         $router->get('/pessoas', static fn (Request $request): Response => $controller()->index($request));
         $router->post('/pessoas', static fn (Request $request): Response => $controller()->store($request));

@@ -23,6 +23,18 @@ function contrato(PessoaRepository $repositorio, string $onde): int
 
     afirmarIgual([], $repositorio->todos(), "[$onde] a coleção começa vazia");
     $casos++;
+    afirmarIgual(
+        [0, ['cliente' => 0, 'fornecedor' => 0, 'funcionario' => 0], [], [], []],
+        [
+            $repositorio->total(),
+            $repositorio->totalPorCategoria(),
+            $repositorio->totalPorEstado(),
+            $repositorio->totalPorCidade(10),
+            $repositorio->aniversariantesDoMes(12),
+        ],
+        "[$onde] as contagens do painel começam zeradas",
+    );
+    $casos++;
 
     $maria = $repositorio->criar(
         new Pessoa(null, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1234', 'Ana Lima'),
@@ -236,6 +248,74 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         [['tipo' => 'email', 'valor' => 'nova@exemplo.com', 'principal' => true]],
         $contatosDe($repositorio->buscar((int) $elis->id())),
         "[$onde] atualizar substitui os contatos antigos pelos novos",
+    );
+    $casos++;
+
+    // Estado neste ponto (6 pessoas):
+    //   Zeca Prado   sem data, sem categoria, sem endereço (como um cadastro antigo)
+    //   ana Clara    idem
+    //   Bento Dias   13/06/1991, funcionario
+    //   Carla Nunes  02/03/1988, fornecedor
+    //   Dora Reis    30/11/1979, cliente
+    //   Elis Vaz     21/08/1995, fornecedor
+    $em = static fn (string $cidade, string $uf): Endereco => new Endereco('01001000', 'Rua Um', '1', '', 'Centro', $cidade, $uf);
+    $regravar = static function (Pessoa $pessoa, ?string $nascimento, array $categorias, ?Endereco $endereco) use ($repositorio): void {
+        $repositorio->atualizar(new Pessoa(
+            (int) $pessoa->id(),
+            $pessoa->nome(),
+            $pessoa->cpf(),
+            $pessoa->rg(),
+            $pessoa->nomeGenitora(),
+            $nascimento,
+            $categorias,
+            $endereco,
+        ));
+    };
+    $regravar($comData, '1991-06-13', ['funcionario', 'cliente'], $em('Santos', 'SP'));
+    $regravar($carla, '1988-06-02', ['fornecedor'], $em('Bonito', 'MS'));
+    $regravar($dora, '1979-06-13', ['cliente'], $em('Bonito', 'PE'));
+    $regravar($elis, '1995-08-21', ['fornecedor'], $em('Santos', 'SP'));
+
+    afirmarIgual(6, $repositorio->total(), "[$onde] total conta todo mundo, com ou sem os campos novos");
+    $casos++;
+    afirmarIgual(
+        ['cliente' => 2, 'fornecedor' => 2, 'funcionario' => 1],
+        $repositorio->totalPorCategoria(),
+        "[$onde] totalPorCategoria conta quem tem duas categorias nas duas",
+    );
+    $casos++;
+    afirmarIgual(
+        [['uf' => 'SP', 'total' => 2], ['uf' => 'MS', 'total' => 1], ['uf' => 'PE', 'total' => 1]],
+        $repositorio->totalPorEstado(),
+        "[$onde] totalPorEstado: maior primeiro, empate por UF, sem quem não tem endereço",
+    );
+    $casos++;
+    afirmarIgual(
+        [
+            ['cidade' => 'Santos', 'uf' => 'SP', 'total' => 2],
+            ['cidade' => 'Bonito', 'uf' => 'MS', 'total' => 1],
+            ['cidade' => 'Bonito', 'uf' => 'PE', 'total' => 1],
+        ],
+        $repositorio->totalPorCidade(10),
+        "[$onde] totalPorCidade: cidades de mesmo nome em estados diferentes contam separadas",
+    );
+    $casos++;
+    afirmarIgual(
+        [['cidade' => 'Santos', 'uf' => 'SP', 'total' => 2], ['cidade' => 'Bonito', 'uf' => 'MS', 'total' => 1]],
+        $repositorio->totalPorCidade(2),
+        "[$onde] totalPorCidade respeita o limite",
+    );
+    $casos++;
+    afirmarIgual(
+        ['Carla Nunes', 'Bento Dias', 'Dora Reis'],
+        $nomes($repositorio->aniversariantesDoMes(6)),
+        "[$onde] aniversariantesDoMes: por dia e, no mesmo dia, por nome",
+    );
+    $casos++;
+    afirmarIgual(
+        [['Elis Vaz'], []],
+        [$nomes($repositorio->aniversariantesDoMes(8)), $repositorio->aniversariantesDoMes(1)],
+        "[$onde] cada mês traz só os seus, e quem não tem data nunca aparece",
     );
     $casos++;
 

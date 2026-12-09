@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 
+use App\Domain\Categoria;
 use App\Domain\Pessoa;
 use App\Repository\PessoaRepository;
 
@@ -89,6 +90,95 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
         unset($this->pessoas[$id]);
 
         return true;
+    }
+
+    public function total(): int
+    {
+        return count($this->pessoas);
+    }
+
+    public function totalPorCategoria(): array
+    {
+        $totais = array_fill_keys(Categoria::valores(), 0);
+
+        foreach ($this->pessoas as $pessoa) {
+            foreach ($pessoa->categorias() as $categoria) {
+                $totais[$categoria]++;
+            }
+        }
+
+        return $totais;
+    }
+
+    public function totalPorEstado(): array
+    {
+        $totais = [];
+
+        foreach ($this->pessoas as $pessoa) {
+            $uf = $pessoa->endereco()?->uf();
+
+            if ($uf !== null) {
+                $totais[$uf] = ($totais[$uf] ?? 0) + 1;
+            }
+        }
+
+        $linhas = [];
+
+        foreach ($totais as $uf => $total) {
+            $linhas[] = ['uf' => (string) $uf, 'total' => $total];
+        }
+
+        usort($linhas, static fn (array $a, array $b): int => [$b['total'], $a['uf']] <=> [$a['total'], $b['uf']]);
+
+        return $linhas;
+    }
+
+    public function totalPorCidade(int $limite): array
+    {
+        $linhas = [];
+
+        foreach ($this->pessoas as $pessoa) {
+            $endereco = $pessoa->endereco();
+
+            if ($endereco === null) {
+                continue;
+            }
+
+            $chave = $endereco->cidade() . '|' . $endereco->uf();
+            $linhas[$chave] ??= ['cidade' => $endereco->cidade(), 'uf' => $endereco->uf(), 'total' => 0];
+            $linhas[$chave]['total']++;
+        }
+
+        $linhas = array_values($linhas);
+        usort(
+            $linhas,
+            static fn (array $a, array $b): int => [$b['total'], $a['cidade'], $a['uf']] <=> [$a['total'], $b['cidade'], $b['uf']],
+        );
+
+        return array_slice($linhas, 0, $limite);
+    }
+
+    public function aniversariantesDoMes(int $mes): array
+    {
+        $doMes = array_values(array_filter(
+            $this->pessoas,
+            static fn (Pessoa $pessoa): bool => $pessoa->dataNascimento() !== null
+                && (int) substr($pessoa->dataNascimento(), 5, 2) === $mes,
+        ));
+
+        usort($doMes, static function (Pessoa $a, Pessoa $b): int {
+            $porDia = substr((string) $a->dataNascimento(), 8, 2) <=> substr((string) $b->dataNascimento(), 8, 2);
+
+            if ($porDia !== 0) {
+                return $porDia;
+            }
+
+            $porNome = strcasecmp($a->nome(), $b->nome());
+
+            return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
+        });
+
+        return $doMes;
     }
 
     /**

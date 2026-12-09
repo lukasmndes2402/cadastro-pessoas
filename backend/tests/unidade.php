@@ -47,6 +47,7 @@ $testes = [
     'erros' => 'testeErros',
     'endereço' => 'testeEndereco',
     'contatos' => 'testeContatos',
+    'painel' => 'testePainel',
     'idade' => 'testeIdade',
     'esquema' => 'testeEsquema',
     'repositório PDO' => 'testeRepositorioPdo',

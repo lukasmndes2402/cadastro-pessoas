@@ -318,3 +318,69 @@ function testeFiltroPorCategoria(): int
 
     return 9;
 }
+
+/**
+ * O banco pode ter dados, então o painel é comparado antes e depois de
+ * cadastrar uma pessoa, em vez de esperar números absolutos.
+ */
+function testePainelPelaApi(): int
+{
+    $hoje = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
+    $cidade = 'Cidade Do Teste ' . random_int(1000, 9999);
+    $painel = static fn (): array => corpo(api('GET', '/painel'))['data'] ?? [];
+    $porCategoria = static fn (array $dados): array => array_column($dados['por_categoria'] ?? [], 'total', 'categoria');
+    $porEstado = static fn (array $dados): int => array_column($dados['por_estado'] ?? [], 'total', 'uf')['AC'] ?? 0;
+
+    $resposta = api('GET', '/painel');
+    $antes = $painel();
+
+    afirmarIgual(200, $resposta['status'], 'o painel responde 200');
+    afirmarIgual(
+        ['total', 'por_categoria', 'por_estado', 'por_cidade', 'mes', 'aniversariantes'],
+        array_keys($antes),
+        'com as seis partes',
+    );
+    afirmarIgual(
+        ['cliente', 'fornecedor', 'funcionario'],
+        array_column($antes['por_categoria'], 'categoria'),
+        'as três categorias sempre aparecem',
+    );
+    afirmarIgual((int) $hoje->format('n'), $antes['mes'], 'o mês é o corrente em São Paulo');
+
+    $id = cadastrar(pessoa([
+        'nome' => 'Teste Do Painel',
+        'data_nascimento' => '1990-' . $hoje->format('m') . '-15',
+        'categorias' => ['cliente', 'fornecedor'],
+        'endereco' => [
+            'cep' => '69900-000', 'logradouro' => 'Rua Um', 'numero' => '1', 'complemento' => '',
+            'bairro' => 'Centro', 'cidade' => $cidade, 'uf' => 'AC',
+        ],
+    ]));
+    $depois = $painel();
+
+    afirmarIgual($antes['total'] + 1, $depois['total'], 'cadastrar soma um no total');
+    afirmarIgual(
+        [$porCategoria($antes)['cliente'] + 1, $porCategoria($antes)['fornecedor'] + 1, $porCategoria($antes)['funcionario']],
+        array_values($porCategoria($depois)),
+        'e um em cada categoria da pessoa, sem mexer na outra',
+    );
+    afirmarIgual($porEstado($antes) + 1, $porEstado($depois), 'e um no estado dela');
+
+    $aniversariante = array_values(array_filter(
+        $depois['aniversariantes'],
+        static fn (array $item): bool => ($item['id'] ?? 0) === $id,
+    ))[0] ?? [];
+    afirmarIgual(
+        ['id' => $id, 'nome' => 'Teste Do Painel', 'dia' => 15, 'idade_que_completa' => (int) $hoje->format('Y') - 1990],
+        $aniversariante,
+        'e ela entra nos aniversariantes do mês',
+    );
+
+    apagar($id);
+    afirmarIgual($antes['total'], $painel()['total'], 'excluir devolve o total ao que era');
+
+    $post = api('POST', '/painel', []);
+    afirmarIgual(405, $post['status'], 'o painel só aceita GET');
+
+    return 10;
+}

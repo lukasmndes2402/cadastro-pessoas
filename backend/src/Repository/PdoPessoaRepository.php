@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Domain\Categoria;
 use App\Domain\Contato;
 use App\Domain\Cpf;
 use App\Domain\Endereco;
@@ -123,6 +124,71 @@ final class PdoPessoaRepository implements PessoaRepository
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0;
+    }
+
+    public function total(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM pessoas')->fetchColumn();
+    }
+
+    public function totalPorCategoria(): array
+    {
+        $contados = $this->pdo
+            ->query('SELECT categoria, COUNT(*) AS total FROM pessoa_categorias GROUP BY categoria')
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        $totais = [];
+
+        foreach (Categoria::valores() as $categoria) {
+            $totais[$categoria] = (int) ($contados[$categoria] ?? 0);
+        }
+
+        return $totais;
+    }
+
+    public function totalPorEstado(): array
+    {
+        $statement = $this->pdo->query(
+            'SELECT uf, COUNT(*) AS total FROM pessoas WHERE cep IS NOT NULL
+              GROUP BY uf ORDER BY total DESC, uf',
+        );
+
+        return array_map(
+            static fn (array $row): array => ['uf' => (string) $row['uf'], 'total' => (int) $row['total']],
+            $statement->fetchAll(),
+        );
+    }
+
+    public function totalPorCidade(int $limite): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT cidade, uf, COUNT(*) AS total FROM pessoas WHERE cep IS NOT NULL
+              GROUP BY cidade, uf ORDER BY total DESC, cidade, uf LIMIT :limite',
+        );
+        $statement->bindValue('limite', $limite, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map(
+            static fn (array $row): array => [
+                'cidade' => (string) $row['cidade'],
+                'uf' => (string) $row['uf'],
+                'total' => (int) $row['total'],
+            ],
+            $statement->fetchAll(),
+        );
+    }
+
+    public function aniversariantesDoMes(int $mes): array
+    {
+        // data_nascimento é AAAA-MM-DD: o mês são os caracteres 6-7, o dia 9-10.
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM pessoas
+              WHERE substr(data_nascimento, 6, 2) = :mes
+              ORDER BY substr(data_nascimento, 9, 2), nome COLLATE NOCASE, id',
+        );
+        $statement->execute(['mes' => sprintf('%02d', $mes)]);
+
+        return $this->hydrateAll($statement->fetchAll());
     }
 
     /**

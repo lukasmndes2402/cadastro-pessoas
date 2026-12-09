@@ -48,11 +48,36 @@ function testeRotas(): int
 
     $router = new Router();
 
-    Routes::register($router, static function () use (&$construcoes): never {
-        $construcoes++;
+    $paineis = 0;
 
-        throw new RuntimeException('a fábrica não deveria ser chamada');
-    });
+    Routes::register(
+        $router,
+        static function () use (&$construcoes): never {
+            $construcoes++;
+
+            throw new RuntimeException('a fábrica não deveria ser chamada');
+        },
+        static function () use (&$paineis): never {
+            $paineis++;
+
+            throw new RuntimeException('fábrica do painel');
+        },
+    );
+
+    $painel = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/painel')));
+    afirmarIgual(
+        ['fábrica do painel', 1, 0],
+        [$painel->getMessage(), $paineis, $construcoes],
+        '/painel constrói só o controller do painel',
+    );
+    $casos++;
+    $painelPost = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('POST', '/painel')));
+    afirmar(
+        'POST /painel responde 405, sem construir nada',
+        $painelPost instanceof HttpException && $painelPost->status() === 405 && $paineis === 1,
+        'recebi ' . $painelPost::class,
+    );
+    $casos++;
 
     $health = $router->dispatch(pedidoDeTeste('GET', '/health'));
     afirmarIgual(200, $health->status, '/health responde 200');
