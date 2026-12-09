@@ -23,3 +23,8 @@ export function exibirMensagem(texto, tipo = 'info') {
     }, 5000);
   }
 }
+
+export function ocultarMensagem() {
+  window.clearTimeout(temporizadorMensagem);
+  areaMensagem().hidden = true;
+}

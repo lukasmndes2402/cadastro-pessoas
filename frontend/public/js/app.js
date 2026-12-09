@@ -1,4 +1,5 @@
 import { ApiError, pessoasApi } from './api.js';
+import { lerRota, rotaDeEdicao, ROTA_PESSOAS } from './rotas.js';
 import { validarPessoa } from './validador.js';
 import * as ui from './ui.js';
 
@@ -9,6 +10,20 @@ import * as ui from './ui.js';
  * enfileirados — e o botão fica desabilitado para o usuário ver o estado.
  */
 let enviando = false;
+
+/**
+ * Número da navegação em curso. Cada troca de tela incrementa; quem volta de
+ * um `await` confere se ainda é a navegação atual antes de pintar. Sem isso,
+ * a resposta atrasada de uma tela preencheria a tela seguinte.
+ */
+let navegacaoAtual = 0;
+
+/**
+ * Trocar de tela apaga a mensagem da tela anterior — menos quando a própria
+ * ação levou o usuário para lá (salvar, cadastro não encontrado): aí a
+ * mensagem é justamente o resultado que ele precisa ler na tela nova.
+ */
+let manterMensagem = false;
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -21,25 +36,93 @@ function tratarErro(erro, mensagemPadrao) {
   ui.exibirMensagem(mensagemPadrao, 'erro');
 }
 
-async function carregarPessoas() {
+function irPara(rota, { comMensagem = false } = {}) {
+  manterMensagem = comMensagem;
+
+  if (window.location.hash === rota) {
+    navegar();
+  } else {
+    window.location.hash = rota;
+  }
+}
+
+async function navegar() {
+  navegacaoAtual += 1;
+  const estaNavegacao = navegacaoAtual;
+  const aindaAtual = () => estaNavegacao === navegacaoAtual;
+  const { tela, id } = lerRota(window.location.hash);
+
+  if (!manterMensagem) {
+    ui.ocultarMensagem();
+  }
+
+  manterMensagem = false;
+  ui.mostrarTela(tela);
+
+  if (tela === 'painel') {
+    await carregarPainel(aindaAtual);
+  } else if (tela === 'pessoas') {
+    await carregarPessoas(aindaAtual);
+  } else {
+    await abrirFormulario(id, aindaAtual);
+  }
+}
+
+async function carregarPainel(aindaAtual) {
+  try {
+    const pessoas = await pessoasApi.listar();
+
+    if (aindaAtual()) {
+      ui.renderizarPainel({ total: pessoas.length });
+    }
+  } catch (erro) {
+    if (aindaAtual()) {
+      ui.renderizarPainel({ total: null });
+      tratarErro(erro, 'Não foi possível carregar o painel.');
+    }
+  }
+}
+
+async function carregarPessoas(aindaAtual = () => true) {
+  const acoes = {
+    aoEditar: (id) => irPara(rotaDeEdicao(id)),
+    aoRemover: excluirPessoa,
+  };
+
   ui.exibirCarregando();
 
   try {
     const pessoas = await pessoasApi.listar();
-    ui.renderizarTabela(pessoas, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+
+    if (aindaAtual()) {
+      ui.renderizarTabela(pessoas, acoes);
+    }
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
-    tratarErro(erro, 'Não foi possível carregar os cadastros.');
+    if (aindaAtual()) {
+      ui.renderizarTabela([], acoes);
+      tratarErro(erro, 'Não foi possível carregar os cadastros.');
+    }
   }
 }
 
-async function iniciarEdicao(id) {
+async function abrirFormulario(id, aindaAtual) {
+  ui.limparFormulario();
+
+  if (id === null) {
+    return;
+  }
+
   try {
     const pessoa = await pessoasApi.buscar(id);
-    ui.iniciarEdicao(pessoa);
-    ui.exibirMensagem(`Editando o cadastro de ${pessoa.nome}.`, 'info');
+
+    if (aindaAtual()) {
+      ui.iniciarEdicao(pessoa);
+    }
   } catch (erro) {
-    tratarErro(erro, 'Não foi possível carregar o cadastro.');
+    if (aindaAtual()) {
+      tratarErro(erro, 'Não foi possível carregar o cadastro.');
+      irPara(ROTA_PESSOAS, { comMensagem: true });
+    }
   }
 }
 
@@ -74,8 +157,7 @@ async function salvar(evento) {
       ui.exibirMensagem('Cadastro atualizado com sucesso.', 'sucesso');
     }
 
-    ui.limparFormulario();
-    await carregarPessoas();
+    irPara(ROTA_PESSOAS, { comMensagem: true });
   } catch (erro) {
     tratarErro(erro, 'Não foi possível salvar o cadastro.');
   } finally {
@@ -93,11 +175,6 @@ async function excluirPessoa(pessoa) {
 
   try {
     await pessoasApi.remover(pessoa.id);
-
-    if (ui.obterIdEmEdicao() === pessoa.id) {
-      ui.limparFormulario();
-    }
-
     ui.exibirMensagem('Cadastro excluído com sucesso.', 'sucesso');
     await carregarPessoas();
   } catch (erro) {
@@ -107,12 +184,10 @@ async function excluirPessoa(pessoa) {
 
 function iniciar() {
   ui.aoSubmeter(salvar);
-  ui.aoCancelarEdicao(() => {
-    ui.limparFormulario();
-    ui.exibirMensagem('Edição cancelada.', 'info');
-  });
+  ui.aoCancelar(() => irPara(ROTA_PESSOAS));
   ui.configurarEventosDeFormulario();
-  carregarPessoas();
+  window.addEventListener('hashchange', navegar);
+  navegar();
 }
 
 iniciar();

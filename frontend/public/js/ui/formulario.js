@@ -42,7 +42,6 @@ export function limparFormulario() {
   limparErros();
   elemento('#titulo-formulario').textContent = 'Nova pessoa';
   elemento('#botao-salvar').textContent = 'Cadastrar';
-  elemento('#botao-cancelar').hidden = true;
 }
 
 export function iniciarEdicao(pessoa) {
@@ -57,9 +56,6 @@ export function iniciarEdicao(pessoa) {
 
   elemento('#titulo-formulario').textContent = `Editar pessoa #${pessoa.id}`;
   elemento('#botao-salvar').textContent = 'Salvar alterações';
-  elemento('#botao-cancelar').hidden = false;
-
-  elemento('#form-pessoa').scrollIntoView({ behavior: 'smooth', block: 'start' });
   entradas.nome.focus({ preventScroll: true });
 }
 
@@ -114,7 +110,7 @@ export function definirEnvioEmAndamento(emAndamento) {
   botao.setAttribute('aria-busy', String(emAndamento));
 }
 
-export function aoCancelarEdicao(handler) {
+export function aoCancelar(handler) {
   elemento('#botao-cancelar').addEventListener('click', handler);
 }
 
