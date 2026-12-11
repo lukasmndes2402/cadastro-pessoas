@@ -17,3 +17,6 @@ livro/build/*
 
 # Scratch de execução
 .superpowers/
+
+# Configuração local de ferramentas
+.claude/
